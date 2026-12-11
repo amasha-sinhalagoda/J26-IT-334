@@ -1,5 +1,57 @@
-fastapi>=0.115,<1.0
-pydantic-settings>=2.6,<3.0
-uvicorn[standard]>=0.32,<1.0
-httpx>=0.27,<1.0
-pytest>=8.3,<9.0
+# IDMERS backend dependencies
+# Install with: python -m pip install -r requirements.txt
+# Python 3.13 is recommended.
+
+# API and configuration
+fastapi>=0.165,<1.0
+uvicorn[standard]>=0.54,<1.0
+pydantic>=2.14,<3.0
+pydantic-settings>=2.16,<3.0
+python-multipart>=0.0.20,<1.0
+orjson>=3.13,<4.0
+
+# PostgreSQL and PostGIS
+SQLAlchemy>=2.0.46,<2.1
+alembic>=1.18,<2.0
+psycopg[binary,pool]>=3.3,<4.0
+GeoAlchemy2>=0.21,<1.0
+
+# Spatial and tabular data processing
+numpy>=2.5,<3.0
+pandas>=3.0,<4.0
+geopandas>=1.2,<2.0
+shapely>=2.2,<3.0
+pyproj>=3.8,<4.0
+rasterio>=1.5,<2.0
+openpyxl>=3.1,<4.0
+pyarrow>=22,<24
+
+# Model loading and inference
+scikit-learn>=1.9,<2.0
+joblib>=1.5,<2.0
+xgboost>=3.4,<4.0
+lightgbm>=4.7,<5.0
+shap>=0.50,<1.0
+
+# Component-service communication and resilience
+httpx>=0.28,<1.0
+tenacity>=9.2,<10.0
+
+# Authentication and validation
+PyJWT>=2.10,<3.0
+pwdlib[argon2]>=0.3,<1.0
+email-validator>=2.3,<3.0
+
+# Background jobs, caching, and observability
+celery>=5.6,<6.0
+redis>=7.1,<8.0
+structlog>=25.5,<26.0
+prometheus-client>=0.23,<1.0
+
+# Testing and development quality
+pytest>=9.1,<10.0
+pytest-asyncio>=1.3,<2.0
+pytest-cov>=7.0,<8.0
+ruff>=0.14,<1.0
+mypy>=1.19,<2.0
+pre-commit>=4.5,<5.0
