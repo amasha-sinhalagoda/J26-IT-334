@@ -365,12 +365,14 @@ The prototype dashboards are static demonstrations that use mock, illustrative d
 
 ```
 J26-IT-334/
-├── Flood Severity Mapping/                        # Component 1: flood impact and dynamic mapping
-├── model/
-│   └── cp_landslide/                              # Component 2: landslide prediction
-├── Human-Impact-Assessment-and-Decision-Support/  # Component 3: human impact and decision support
-├── cp_emergancy/                                  # Component 4: emergency response and resources
-└── README.md
+├── model/                                         # Research models and experiments
+│   ├── Flood Severity Mapping/                    # Component 1: flood impact and dynamic mapping
+│   ├── cp_landslide/                              # Component 2: landslide prediction
+│   ├── Human-Impact-Assessment-and-Decision-Support/ # Component 3: human impact and decision support
+│   └── cp_emergancy/                              # Component 4: emergency response and resources
+├── project/                                       # Integrated system implementation
+├── docs/                                          # Repository-wide research documentation
+└── README.md                                      # Repository overview
 ```
 
 ---
@@ -382,7 +384,10 @@ git clone https://github.com/amasha-sinhalagoda/J26-IT-334.git
 cd J26-IT-334
 ```
 
-Each component directory is self-contained. Dependencies and execution steps for each component are to be documented in the README file of the respective directory.
+Each directory under `model/` is a self-contained research component. Keep model notebooks,
+training code, component data, and component-specific notes inside the relevant component.
+The integrated application belongs in `project/`, while shared research documents, reports,
+architecture decisions, and meeting notes belong in `docs/`.
 
 ---
 
