@@ -38,7 +38,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - ../../../model/cp_landslide/artifacts/final_model:/models/landslide:ro
+      - ../../model/cp_landslide/artifacts/final_model:/models/landslide:ro
     depends_on:
       db:
         condition: service_healthy
