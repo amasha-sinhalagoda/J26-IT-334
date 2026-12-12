@@ -17,3 +17,20 @@ existing domain directories instead of coupling routes directly to model or data
 
 Files in `data/imports` are source inputs, not frontend assets. Avoid committing confidential or
 personally identifiable datasets.
+
+## Local database setup
+
+Prerequisites: Python 3.13, Docker Desktop with Compose, and Git.
+
+1. Copy `.env.example` to `.env` and replace all development passwords.
+2. Start infrastructure with `docker compose up -d db redis`.
+3. Apply the schema with `python -m alembic upgrade head`.
+4. Start the API with `uvicorn app.main:app --reload`.
+
+The first migration enables PostGIS and creates the initial spatial, assessment, prediction,
+model-registry, alert, delivery, and append-only audit tables. Never use `Base.metadata.create_all`
+for deployed environments; apply versioned Alembic migrations instead.
+
+The Compose API mount expects the ignored landslide model artifacts at
+`model/cp_landslide/artifacts/final_model/1.0.0`. Model files must be distributed separately and
+verified against their manifest checksums.

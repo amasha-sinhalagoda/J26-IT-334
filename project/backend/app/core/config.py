@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -7,7 +8,10 @@ class Settings(BaseSettings):
     environment: str = "development"
     api_prefix: str = "/api/v1"
     cors_origins: list[str] = ["http://localhost:5173"]
-    database_url: str | None = None
+    database_url: str = "postgresql+psycopg://idmers:idmers@localhost:5432/idmers"
+    redis_url: str = "redis://localhost:6379/0"
+    model_path: Path = Path("models/landslide/1.0.0/model_bundle.joblib")
+    sql_echo: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",
