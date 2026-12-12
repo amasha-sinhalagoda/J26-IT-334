@@ -136,3 +136,16 @@ The audit writes ignored tables, a plot and a machine-readable warning summary u
 `artifacts/human_factor_coverage/`. Coverage differences by label, year and spatial fold must be
 reviewed because a model can otherwise learn OSM mapping or sample-selection patterns instead of
 landslide susceptibility.
+
+### Compare and bootstrap human-factor models
+
+Run the fixed-fold screening comparison and paired spatial-block bootstrap with:
+
+```powershell
+python scripts/compare_human_factor_models.py
+python scripts/bootstrap_human_factor_improvement.py
+```
+
+The comparison includes soil, environmental, human-only diagnostic, soil-plus-human and
+environmental-plus-human feature sets. These are candidate-screening results, not final deployment
+estimates. Any selected algorithm and feature set must subsequently pass nested spatial validation.

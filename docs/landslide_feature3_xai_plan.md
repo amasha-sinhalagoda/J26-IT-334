@@ -55,6 +55,20 @@ percentage points. This may represent real exposure or sample-selection/mapping 
 comparison must therefore include a human-only diagnostic, retain spatial folds, report fold
 variation, and reject apparent gains that do not generalize spatially.
 
+### Fixed-fold screening result (2026-12-12)
+
+The environmental-plus-human LightGBM candidate achieved OOF PR-AUC 0.5368, ROC-AUC 0.8387 and
+Brier score 0.1285, compared with 0.3703, 0.7405 and 0.1594 for the environmental LightGBM
+baseline. It improved all three metrics in all five spatial folds. In 2,000 paired spatial-block
+bootstrap resamples, the PR-AUC difference was +0.1665 (95% interval +0.0932 to +0.2271), the
+ROC-AUC difference was +0.0982 (+0.0466 to +0.1440), and the Brier difference was -0.0310
+(-0.0547 to -0.0097).
+
+The human-only logistic diagnostic also reached PR-AUC 0.3553 and ROC-AUC 0.7766. This confirms
+that human proxies carry a strong location/sampling signal and prevents interpreting the screening
+gain as causal evidence. Because the candidate was selected using these same outer folds, the next
+gate is nested spatial validation; no expanded production model should be packaged yet.
+
 ## Required human-factor datasets
 
 Every dataset must include provenance, acquisition date, coordinate reference system and a time
