@@ -1,0 +1,11 @@
+{
+  "created_at_utc": "2026-12-12T06:45:39.677299+00:00",
+  "candidate": "lightgbm_soil",
+  "target_fold": 0,
+  "target_rows": 191,
+  "target_positives": 27,
+  "missed_landslides": 13,
+  "warning": "Feature contrasts are descriptive associations and must not be interpreted as causes.",
+  "data_sha256": "9238f64048d611e86de716ce536414a3edda4a8700b85734eb00bcaf5aefcf4d",
+  "predictions_sha256": "1d7c24b06e9d7ad6e87b36252b49f2e825a73c7a4b1d05334e1c57d18329d166"
+}

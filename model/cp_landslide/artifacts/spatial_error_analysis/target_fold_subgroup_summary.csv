@@ -1,0 +1,6 @@
+subgroup_column,subgroup_value,positive_count,detected,missed,recall
+failure_group,cutting,16,6,10,0.375
+failure_group,natural,11,8,3,0.7272727272727273
+ref_date_type,observed,27,14,13,0.5185185185185185
+source,incident_cutting,16,6,10,0.375
+source,incident_natural,11,8,3,0.7272727272727273
