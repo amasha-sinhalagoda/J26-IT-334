@@ -40,11 +40,20 @@ improvement.
 
 `norwood_km` is distance to a rainfall reference station, not distance to a road or road cutting.
 
-### Human-factor data currently missing
+### Human-factor data status after OSM acquisition
 
-No usable road-cut inventory, historical land-cover change layer, mapped drainage network, or
-time-stamped drainage-blockage inspection dataset exists in the repository. Therefore, the current
-data cannot support an honest environmental-versus-human attribution claim.
+Sanitized historical OSM road and drainage geometries are now available locally, and temporal
+proximity/density features have been built for all 882 samples using geometry valid on each
+reference date. They are proxy variables only. A verified road-cut inventory, historical
+land-cover-change layer, and time-stamped drainage-blockage inspections remain unavailable.
+Therefore, the expanded data can support experimental road/drainage model attribution, but it
+still cannot support an honest claim of measured road-cut, deforestation, or blockage causality.
+
+The coverage audit found mapped roads within 500 m for 98.6% of positive samples versus 69.3% of
+negative samples, a difference of 29.4 percentage points. Drainage coverage differed by 15.6
+percentage points. This may represent real exposure or sample-selection/mapping bias. Model
+comparison must therefore include a human-only diagnostic, retain spatial folds, report fold
+variation, and reject apparent gains that do not generalize spatially.
 
 ## Required human-factor datasets
 

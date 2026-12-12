@@ -123,3 +123,16 @@ must not be presented as causal evidence.
 A shareable archive can contain the two sanitized GeoParquet files, their provenance, the derived
 feature table and `docs/human_factor_dataset_sharing.md`. Do not include the private API key, tile
 cache, or combined training table unless every underlying research dataset permits redistribution.
+
+### Audit historical mapping coverage
+
+Before admitting the proxies to model comparison, run:
+
+```powershell
+python scripts/audit_human_factor_coverage.py
+```
+
+The audit writes ignored tables, a plot and a machine-readable warning summary under
+`artifacts/human_factor_coverage/`. Coverage differences by label, year and spatial fold must be
+reviewed because a model can otherwise learn OSM mapping or sample-selection patterns instead of
+landslide susceptibility.
