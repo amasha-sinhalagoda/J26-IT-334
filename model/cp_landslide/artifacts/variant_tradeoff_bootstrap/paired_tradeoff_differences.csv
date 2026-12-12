@@ -1,0 +1,10 @@
+comparison,metric,better_direction,point_difference,ci_95_lower,ci_95_upper,ci_excludes_zero,probability_challenger_better
+soil_cutting_weighted minus soil_baseline,pr_auc,higher,-0.012678585635180095,-0.04408071140794682,0.022531745673538783,False,0.25
+soil_cutting_weighted minus soil_baseline,roc_auc,higher,0.00627979082789587,-0.008937598860345449,0.02295348372916801,False,0.7835
+soil_cutting_weighted minus soil_baseline,brier_raw,lower,0.004902837950462785,-0.001308721714064686,0.011020794247536434,False,0.0555
+soil_cutting_weighted minus soil_baseline,recall,higher,-0.006802721088435382,-0.05469017551369863,0.03185095541401271,False,0.3205
+soil_cutting_weighted minus soil_baseline,precision,higher,0.02305012872936546,0.0007806516898858891,0.04539261610330907,True,0.9775
+soil_cutting_weighted minus soil_baseline,specificity,higher,0.051700680272108834,0.010947054704752286,0.0939162376662377,True,0.993
+soil_cutting_weighted minus soil_baseline,f1,higher,0.0252027512575711,-0.0026225197522181287,0.053159147812480205,False,0.9605
+soil_cutting_weighted minus soil_baseline,false_alert_rate,lower,-0.051700680272108834,-0.09391623766623765,-0.010947054704752403,True,0.993
+soil_cutting_weighted minus soil_baseline,miss_rate,lower,0.006802721088435382,-0.031850955414012755,0.05469017551369861,False,0.3205
