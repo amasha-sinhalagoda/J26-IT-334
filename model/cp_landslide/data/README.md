@@ -69,3 +69,38 @@ drainage-blockage datasets. Incident fields such as `failure_group`, `Inc_Type`,
 and inspection risk must not be used as model inputs because they are outcomes or post-event
 observations. See `docs/landslide_feature3_xai_plan.md` for the required datasets, leakage controls,
 validation design, and individual-attribution implementation plan.
+
+### Historical OpenStreetMap proxies
+
+Install the data-pipeline dependencies once:
+
+```powershell
+python -m pip install -r requirements-data.txt
+```
+
+Road and waterway proxies must use historical geometry rather than today's OSM snapshot. Register
+for a free Ohsome API v2 key, place it only in the current shell, and run:
+
+```powershell
+$env:OHSOME_API_KEY="your-private-key"
+python scripts/download_osm_human_factor_history.py
+Remove-Item Env:OHSOME_API_KEY
+```
+
+The downloader requests the complete history covering the sample dates, removes contributor names,
+user IDs and changeset IDs, and saves ignored sanitized GeoParquet files under
+`data/raw/human_factors/osm_history/` with checksums and provenance. OSM edit dates do not prove
+physical construction dates, so historical coverage must be audited before using the resulting
+features for training.
+
+The study area is split into resumable tiles because full-history responses can be large. If the
+connection is interrupted, rerun the same command and completed tiles will be reused. For repeated
+stream failures, use smaller requests:
+
+```powershell
+python scripts/download_osm_human_factor_history.py --tiles-per-axis 5
+```
+
+Do not change the tile count after partial completion unless the existing
+`data/raw/human_factors/osm_history/parts/` directory is moved aside; different grids must not be
+mixed in one output.
