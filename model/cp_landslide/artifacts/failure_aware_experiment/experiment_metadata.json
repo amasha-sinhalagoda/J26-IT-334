@@ -1,9 +1,0 @@
-{
-  "created_at_utc": "2026-12-12T06:55:42.876359+00:00",
-  "input_sha256": "9238f64048d611e86de716ce536414a3edda4a8700b85734eb00bcaf5aefcf4d",
-  "target_recall": 0.8,
-  "quick": false,
-  "random_seed": 42,
-  "leakage_control": "failure_group only creates training sample weights; it is not an input feature",
-  "selection": "inner PR-AUC, then ROC-AUC, then Brier score"
-}

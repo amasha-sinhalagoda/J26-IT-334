@@ -1,3 +1,0 @@
-candidate,target_recall,development_threshold,calibration_intercept,calibration_coefficient,cross_fitted_true_negative,cross_fitted_false_positive,cross_fitted_false_negative,cross_fitted_true_positive,cross_fitted_recall,cross_fitted_precision,cross_fitted_specificity,cross_fitted_negative_predictive_value,cross_fitted_f1,cross_fitted_alert_rate
-lightgbm_soil,0.8,0.149782092482982,-0.715054382606454,0.4539793291546292,511,224,31,116,0.7891156462585034,0.3411764705882353,0.6952380952380952,0.9428044280442804,0.47638603696098564,0.3854875283446712
-xgboost_soil_terrain,0.8,0.12377537778387242,-0.8827555323977866,0.5814504129526409,450,285,32,115,0.782312925170068,0.2875,0.6122448979591837,0.9336099585062241,0.42047531992687387,0.45351473922902497

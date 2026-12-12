@@ -1,9 +1,0 @@
-{
-  "bundle_reload_passed": true,
-  "feature_count": 10,
-  "training_probability_min": 0.002407820712922577,
-  "training_probability_max": 0.9896372519200586,
-  "example_raw_probability": 0.6836916928468258,
-  "example_calibrated_probability": 0.39917670836835684,
-  "example_decision": true
-}
