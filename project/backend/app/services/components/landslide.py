@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from app.core.config import settings
-from app.schemas.landslide import LandslideFeatures
+from app.schemas.landslide import ExpandedLandslideFeatures, LandslideFeatures
 
 
 RESEARCH_WARNING = (
@@ -20,7 +20,8 @@ RESEARCH_WARNING = (
 )
 ATTRIBUTION_WARNING = (
     "SHAP values describe this model's feature attribution, not physical causality. "
-    "Model version 1.0.0 contains soil inputs only; human-induced attribution is unavailable."
+    "Human-related road and drainage inputs are exposure proxies and do not prove "
+    "road cuts, road damage, or blocked drainage."
 )
 
 
@@ -87,8 +88,24 @@ class LandslideModelService:
             "version": str(self.bundle["model_version"]),
         }
 
-    def predict(self, features: LandslideFeatures) -> dict[str, Any]:
+    def _feature_values(
+        self, features: LandslideFeatures | ExpandedLandslideFeatures
+    ) -> dict[str, float]:
         values = features.model_dump()
+        supplied = set(values)
+        expected = set(self.features)
+        if supplied != expected:
+            missing = sorted(expected - supplied)
+            extra = sorted(supplied - expected)
+            raise ModelArtifactError(
+                f"Feature contract differs from loaded model; missing={missing}, extra={extra}."
+            )
+        return values
+
+    def predict(
+        self, features: LandslideFeatures | ExpandedLandslideFeatures
+    ) -> dict[str, Any]:
+        values = self._feature_values(features)
         frame = pd.DataFrame([[values[name] for name in self.features]], columns=self.features)
         raw_probability = float(self.bundle["model"].predict_proba(frame)[0, 1])
         clipped = np.clip(raw_probability, 1e-6, 1 - 1e-6)
@@ -117,9 +134,11 @@ class LandslideModelService:
             "warnings": warnings,
         }
 
-    def explain(self, features: LandslideFeatures) -> dict[str, Any]:
+    def explain(
+        self, features: LandslideFeatures | ExpandedLandslideFeatures
+    ) -> dict[str, Any]:
         prediction = self.predict(features)
-        values = features.model_dump()
+        values = self._feature_values(features)
         frame = pd.DataFrame([[values[name] for name in self.features]], columns=self.features)
         if self._explainer is None:
             try:
@@ -142,12 +161,31 @@ class LandslideModelService:
         if not np.isclose(model_output, raw_score, rtol=1e-5, atol=1e-6):
             raise ModelArtifactError("TreeSHAP contributions failed the additivity check.")
         absolute_total = float(np.abs(shap_values).sum())
+        configured_groups = self.bundle.get("feature_groups", {})
+        feature_groups = {
+            feature: group
+            for group, members in configured_groups.items()
+            for feature in members
+        }
+        for feature in self.features:
+            feature_groups.setdefault(feature, "environmental.soil")
         factors = []
+        environmental_signed = 0.0
+        human_signed = 0.0
+        environmental_absolute = 0.0
+        human_absolute = 0.0
         for feature, shap_value in zip(self.features, shap_values, strict=True):
+            group = feature_groups[feature]
+            if group.startswith("human_induced."):
+                human_signed += float(shap_value)
+                human_absolute += abs(float(shap_value))
+            else:
+                environmental_signed += float(shap_value)
+                environmental_absolute += abs(float(shap_value))
             factors.append(
                 {
                     "feature": feature,
-                    "group": "environmental.soil",
+                    "group": group,
                     "value": float(values[feature]),
                     "shap_value": float(shap_value),
                     "absolute_share": float(abs(shap_value) / absolute_total) if absolute_total else 0.0,
@@ -157,15 +195,25 @@ class LandslideModelService:
         factors.sort(key=lambda item: item["absolute_share"], reverse=True)
         return {
             **prediction,
-            "explanation_method": "TreeSHAP 0.54",
-            "explanation_scope": "environmental_soil_only",
+            "explanation_method": str(
+                self.bundle.get("explanation_method", "TreeSHAP")
+            ),
+            "explanation_scope": (
+                "environmental_and_human_proxies"
+                if any(group.startswith("human_induced.") for group in feature_groups.values())
+                else "environmental_soil_only"
+            ),
             "baseline_log_odds": baseline,
             "model_output_log_odds": model_output,
             "factor_attribution": {
-                "environmental_signed_total": float(shap_values.sum()),
-                "human_induced_signed_total": 0.0,
-                "environmental_absolute_share": 1.0 if absolute_total else 0.0,
-                "human_induced_absolute_share": 0.0,
+                "environmental_signed_total": environmental_signed,
+                "human_induced_signed_total": human_signed,
+                "environmental_absolute_share": (
+                    environmental_absolute / absolute_total if absolute_total else 0.0
+                ),
+                "human_induced_absolute_share": (
+                    human_absolute / absolute_total if absolute_total else 0.0
+                ),
             },
             "factors": factors,
             "explanation_warning": ATTRIBUTION_WARNING,

@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
-from app.api.v1.landslide import service_dependency
+from app.api.v1.landslide import feature_provider_dependency, service_dependency
+from app.schemas.landslide import ExpandedLandslideFeatures
 from app.main import app
 
 
@@ -65,11 +66,46 @@ def fake_service() -> FakeLandslideService:
     return FakeLandslideService()
 
 
+class FakeFeatureProvider:
+    def build(self, latitude, longitude, assessment_date):
+        expanded = {
+            **FEATURES,
+            "elevation_m": 1200.0,
+            "slope_deg": 32.0,
+            "terrain_flat": 0.0,
+            "aspect_sin": 0.5,
+            "aspect_cos": 0.866,
+            "rain_1d_mm": 12.0,
+            "rain_3d_mm": 30.0,
+            "rain_7d_mm": 75.0,
+            "rain_14d_mm": 110.0,
+            "rain_30d_mm": 180.0,
+            "max_daily_rain_7d_mm": 25.0,
+            "rainfall_days_7d": 5.0,
+            "road_nearest_m": 80.0,
+            "road_density_250m_km_per_km2": 3.0,
+            "road_density_500m_km_per_km2": 2.0,
+            "drainage_nearest_m": 300.0,
+            "drainage_density_250m_km_per_km2": 0.5,
+            "drainage_density_500m_km_per_km2": 0.8,
+        }
+        return (
+            ExpandedLandslideFeatures(**expanded),
+            {"soil": "test", "terrain": "test", "rainfall": "test", "roads_and_drainage": "test"},
+            ["test proxy warning"],
+        )
+
+
+def fake_feature_provider() -> FakeFeatureProvider:
+    return FakeFeatureProvider()
+
+
 client = TestClient(app)
 
 
 def setup_module() -> None:
     app.dependency_overrides[service_dependency] = fake_service
+    app.dependency_overrides[feature_provider_dependency] = fake_feature_provider
 
 
 def teardown_module() -> None:
@@ -131,3 +167,20 @@ def test_landslide_explanation_contract() -> None:
     assert body["explanation_scope"] == "environmental_soil_only"
     assert body["factor_attribution"]["human_induced_absolute_share"] == 0
     assert body["factors"][0]["direction"] == "increased_risk"
+
+
+def test_location_date_assessment_contract() -> None:
+    response = client.post(
+        "/api/v1/landslide/assess",
+        json={
+            "latitude": 7.157049,
+            "longitude": 80.740329,
+            "assessment_date": "2019-11-29",
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["assessment_date"] == "2019-11-29"
+    assert body["generated_features"]["road_nearest_m"] == 80.0
+    assert body["feature_sources"]["rainfall"] == "test"
+    assert body["feature_warnings"] == ["test proxy warning"]

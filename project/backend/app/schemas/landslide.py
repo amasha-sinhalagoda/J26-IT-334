@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Annotated
 from uuid import UUID
 
@@ -22,12 +23,41 @@ class LandslideFeatures(BaseModel):
     soil_clay_60_100: FiniteFloat
 
 
+class ExpandedLandslideFeatures(LandslideFeatures):
+    elevation_m: FiniteFloat
+    slope_deg: FiniteFloat
+    terrain_flat: FiniteFloat
+    aspect_sin: FiniteFloat
+    aspect_cos: FiniteFloat
+    rain_1d_mm: FiniteFloat
+    rain_3d_mm: FiniteFloat
+    rain_7d_mm: FiniteFloat
+    rain_14d_mm: FiniteFloat
+    rain_30d_mm: FiniteFloat
+    max_daily_rain_7d_mm: FiniteFloat
+    rainfall_days_7d: FiniteFloat
+    road_nearest_m: FiniteFloat
+    road_density_250m_km_per_km2: FiniteFloat
+    road_density_500m_km_per_km2: FiniteFloat
+    drainage_nearest_m: FiniteFloat
+    drainage_density_250m_km_per_km2: FiniteFloat
+    drainage_density_500m_km_per_km2: FiniteFloat
+
+
 class LandslidePredictionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     latitude: FiniteFloat = Field(ge=-90, le=90)
     longitude: FiniteFloat = Field(ge=-180, le=180)
-    features: LandslideFeatures
+    features: LandslideFeatures | ExpandedLandslideFeatures
+
+
+class LandslideAssessmentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    latitude: FiniteFloat = Field(ge=-90, le=90)
+    longitude: FiniteFloat = Field(ge=-180, le=180)
+    assessment_date: date
 
 
 class ModelIdentity(BaseModel):
@@ -79,3 +109,12 @@ class LandslideExplanationResponse(LandslidePredictionResponse):
     factor_attribution: FactorGroupAttribution
     factors: list[FactorContribution]
     explanation_warning: str
+
+
+class LandslideAssessmentResponse(LandslideExplanationResponse):
+    latitude: float
+    longitude: float
+    assessment_date: date
+    generated_features: dict[str, float]
+    feature_sources: dict[str, str]
+    feature_warnings: list[str]

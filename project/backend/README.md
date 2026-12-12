@@ -43,7 +43,7 @@ docker compose version
    is intentionally ignored by Git. Copy the complete version directory to:
 
    ```text
-   model/cp_landslide/artifacts/final_model/1.0.0/
+   model/cp_landslide/artifacts/final_model/2.0.0/
    - model_bundle.joblib
    - manifest.json
    - feature_schema.json
@@ -149,7 +149,7 @@ The expected initial migration is `20261212_0001`.
 - **Docker Hub authentication error:** run `docker logout`, then `docker compose pull`.
 - **Port 5432 is already in use:** stop a locally installed PostgreSQL service or change the host
   port in `docker-compose.yml`.
-- **Model endpoint returns 503:** confirm the complete `1.0.0` package exists at the path above and
+- **Model endpoint returns 503:** confirm the complete `2.0.0` package exists at the path above and
   has not been modified.
 - **Database authentication fails:** ensure `POSTGRES_PASSWORD` matches the password in
   `IDMERS_DATABASE_URL`. Existing database volumes retain the password used when first created.
@@ -187,21 +187,29 @@ model-registry, alert, delivery, and append-only audit tables. Never use `Base.m
 for deployed environments; apply versioned Alembic migrations instead.
 
 The Compose API mount expects the ignored landslide model artifacts at
-`model/cp_landslide/artifacts/final_model/1.0.0`. Model files must be distributed separately and
+`model/cp_landslide/artifacts/final_model/2.0.0`. Model files must be distributed separately and
 verified against their manifest checksums.
 
 ## Landslide model API
 
 - `GET /api/v1/landslide/model` returns the loaded model identity, feature order, and threshold.
-- `POST /api/v1/landslide/predict` validates coordinates and all ten soil features, verifies the
-  model package checksum on first load, and returns raw and calibrated probabilities.
-- `POST /api/v1/landslide/explain` returns signed TreeSHAP values for the ten soil inputs, verifies
-  SHAP additivity, and labels the scope as environmental-soil-only.
+- `POST /api/v1/landslide/predict` accepts the exact feature contract for the loaded model and
+  returns raw and calibrated probabilities.
+- `POST /api/v1/landslide/explain` returns signed TreeSHAP values, verifies additivity, and groups
+  version 2.0.0 attribution into environmental and human-related proxy inputs.
+- `POST /api/v1/landslide/assess` accepts latitude, longitude and an assessment date, reproduces
+  all 28 inputs from soil/terrain rasters, NASA POWER rainfall and historical OSM, and returns the
+  grouped explanation without requiring users to enter model features manually.
 
 The service rejects missing and unknown features. Inputs outside observed training ranges are
 accepted with an explicit reliability warning. The returned threshold is a research-development
 threshold and must not independently trigger evacuation or public alerts.
 
-The current explanation endpoint is an interim part of research Feature 3. It must not report a
-human-induced contribution because model version `1.0.0` has no valid human-factor inputs. SHAP
-values describe model attribution and are not proof of physical causality.
+Version `1.0.0` remains supported for reproducibility. Version `2.0.0` adds six historical OSM
+road/drainage proxies after nested spatial validation. SHAP values describe model attribution and
+are not proof of physical causality. Road/drainage features do not prove road cuts, damage or drain
+blockage.
+
+The assessment endpoint intentionally rejects dates outside the downloaded OSM history range
+(2015-07-08 through 2024-07-02). Refresh and re-audit the Ohsome history before assessing newer
+dates; the service will not silently substitute stale human-factor data.

@@ -33,12 +33,14 @@ services:
       IDMERS_ENVIRONMENT: development
       IDMERS_DATABASE_URL: postgresql+psycopg://idmers:${POSTGRES_PASSWORD:-change-me}@db:5432/idmers
       IDMERS_REDIS_URL: redis://redis:6379/0
-      IDMERS_MODEL_PATH: /models/landslide/1.0.0/model_bundle.joblib
+      IDMERS_MODEL_PATH: /models/landslide/2.0.0/model_bundle.joblib
+      IDMERS_FEATURE_DATA_PATH: /feature-data
       IDMERS_CORS_ORIGINS: '["http://localhost:5173"]'
     ports:
       - "8000:8000"
     volumes:
       - ../../model/cp_landslide/artifacts/final_model:/models/landslide:ro
+      - ../../model/cp_landslide/data:/feature-data:ro
     depends_on:
       db:
         condition: service_healthy
