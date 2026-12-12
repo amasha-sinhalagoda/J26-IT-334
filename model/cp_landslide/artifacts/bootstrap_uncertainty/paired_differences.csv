@@ -1,0 +1,4 @@
+comparison,metric,point_difference,ci_95_lower,ci_95_upper,ci_excludes_zero,probability_challenger_better,better_direction
+xgboost_soil_terrain minus lightgbm_soil,pr_auc,0.009137598921956036,-0.07449540043376189,0.08804455423930521,False,0.5385,positive
+xgboost_soil_terrain minus lightgbm_soil,roc_auc,-0.029108241936230295,-0.07072831557191932,0.009859737717560638,False,0.07,positive
+xgboost_soil_terrain minus lightgbm_soil,brier,0.0019891497852348172,-0.012862529928644442,0.018203242468201073,False,0.383,negative

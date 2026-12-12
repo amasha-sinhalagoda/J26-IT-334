@@ -4,3 +4,7 @@ data/**
 
 # Allow documentation describing how to obtain/rebuild the data.
 !data/README.md
+
+# Local Python runtime caches
+__pycache__/
+*.py[cod]
