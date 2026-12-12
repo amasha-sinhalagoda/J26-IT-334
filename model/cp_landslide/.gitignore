@@ -1,0 +1,6 @@
+# Local research datasets and extracted rasters
+# Keep large, licensed, or sensitive data outside Git.
+data/**
+
+# Allow documentation describing how to obtain/rebuild the data.
+!data/README.md
