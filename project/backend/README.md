@@ -34,3 +34,13 @@ for deployed environments; apply versioned Alembic migrations instead.
 The Compose API mount expects the ignored landslide model artifacts at
 `model/cp_landslide/artifacts/final_model/1.0.0`. Model files must be distributed separately and
 verified against their manifest checksums.
+
+## Landslide model API
+
+- `GET /api/v1/landslide/model` returns the loaded model identity, feature order, and threshold.
+- `POST /api/v1/landslide/predict` validates coordinates and all ten soil features, verifies the
+  model package checksum on first load, and returns raw and calibrated probabilities.
+
+The service rejects missing and unknown features. Inputs outside observed training ranges are
+accepted with an explicit reliability warning. The returned threshold is a research-development
+threshold and must not independently trigger evacuation or public alerts.
