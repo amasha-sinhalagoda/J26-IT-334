@@ -3,6 +3,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.schemas.landslide import (
+    LandslideExplanationResponse,
     LandslideModelInfo,
     LandslidePredictionRequest,
     LandslidePredictionResponse,
@@ -51,3 +52,18 @@ def predict_landslide(
             detail="The landslide model could not produce a valid prediction.",
         ) from exc
     return {"request_id": uuid4(), "component": "landslide", **prediction}
+
+
+@router.post("/explain", response_model=LandslideExplanationResponse)
+def explain_landslide(
+    request: LandslidePredictionRequest,
+    service: LandslideModelService = Depends(service_dependency),
+) -> dict:
+    try:
+        explanation = service.explain(request.features)
+    except ModelArtifactError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The landslide explanation service could not produce a valid attribution.",
+        ) from exc
+    return {"request_id": uuid4(), "component": "landslide", **explanation}

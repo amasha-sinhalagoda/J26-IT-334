@@ -195,7 +195,13 @@ verified against their manifest checksums.
 - `GET /api/v1/landslide/model` returns the loaded model identity, feature order, and threshold.
 - `POST /api/v1/landslide/predict` validates coordinates and all ten soil features, verifies the
   model package checksum on first load, and returns raw and calibrated probabilities.
+- `POST /api/v1/landslide/explain` returns signed TreeSHAP values for the ten soil inputs, verifies
+  SHAP additivity, and labels the scope as environmental-soil-only.
 
 The service rejects missing and unknown features. Inputs outside observed training ranges are
 accepted with an explicit reliability warning. The returned threshold is a research-development
 threshold and must not independently trigger evacuation or public alerts.
+
+The current explanation endpoint is an interim part of research Feature 3. It must not report a
+human-induced contribution because model version `1.0.0` has no valid human-factor inputs. SHAP
+values describe model attribution and are not proof of physical causality.

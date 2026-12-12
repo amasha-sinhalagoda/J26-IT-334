@@ -27,3 +27,9 @@ def test_real_bundle_integrity_and_prediction() -> None:
     assert 0 <= result["raw_probability"] <= 1
     assert 0 <= result["calibrated_probability"] <= 1
     assert isinstance(result["risk_detected"], bool)
+
+    explanation = service.explain(LandslideFeatures(**values))
+    assert explanation["explanation_scope"] == "environmental_soil_only"
+    assert len(explanation["factors"]) == 10
+    assert abs(sum(item["absolute_share"] for item in explanation["factors"]) - 1) < 1e-9
+    assert explanation["factor_attribution"]["human_induced_absolute_share"] == 0

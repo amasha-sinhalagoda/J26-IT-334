@@ -61,3 +61,11 @@ data/processed/terrain/terrain_provenance.json
 
 Copernicus GLO-30 is a digital surface model, so elevation may include vegetation and built
 structures rather than representing bare-earth terrain everywhere.
+
+## Feature 3 human-factor data gap
+
+The current repository does not contain prediction-time road-cut, historical deforestation, or
+drainage-blockage datasets. Incident fields such as `failure_group`, `Inc_Type`, `Cause`, damage,
+and inspection risk must not be used as model inputs because they are outcomes or post-event
+observations. See `docs/landslide_feature3_xai_plan.md` for the required datasets, leakage controls,
+validation design, and individual-attribution implementation plan.

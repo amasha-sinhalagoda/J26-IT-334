@@ -18,6 +18,10 @@ RESEARCH_WARNING = (
     "Research model without independent external validation; do not use it "
     "as an autonomous evacuation or public-alert decision."
 )
+ATTRIBUTION_WARNING = (
+    "SHAP values describe this model's feature attribution, not physical causality. "
+    "Model version 1.0.0 contains soil inputs only; human-induced attribution is unavailable."
+)
 
 
 class ModelArtifactError(RuntimeError):
@@ -74,6 +78,7 @@ class LandslideModelService:
             feature["name"]: (feature["training_min"], feature["training_max"])
             for feature in self.feature_schema.get("features", [])
         }
+        self._explainer: Any | None = None
 
     @property
     def identity(self) -> dict[str, str]:
@@ -110,6 +115,60 @@ class LandslideModelService:
             "risk_detected": calibrated_probability >= self.threshold,
             "out_of_range_features": out_of_range,
             "warnings": warnings,
+        }
+
+    def explain(self, features: LandslideFeatures) -> dict[str, Any]:
+        prediction = self.predict(features)
+        values = features.model_dump()
+        frame = pd.DataFrame([[values[name] for name in self.features]], columns=self.features)
+        if self._explainer is None:
+            try:
+                import shap
+
+                self._explainer = shap.TreeExplainer(self.bundle["model"])
+            except Exception as exc:
+                raise ModelArtifactError("TreeSHAP explainer could not be initialized.") from exc
+        try:
+            explanation = self._explainer(frame)
+            shap_values = np.asarray(explanation.values[0], dtype=float)
+            baseline = float(np.asarray(explanation.base_values).reshape(-1)[0])
+        except Exception as exc:
+            raise ModelArtifactError("TreeSHAP could not explain the prediction.") from exc
+        if shap_values.shape != (len(self.features),) or not np.isfinite(shap_values).all():
+            raise ModelArtifactError("TreeSHAP returned invalid feature contributions.")
+
+        model_output = baseline + float(shap_values.sum())
+        raw_score = float(self.bundle["model"].predict(frame, raw_score=True)[0])
+        if not np.isclose(model_output, raw_score, rtol=1e-5, atol=1e-6):
+            raise ModelArtifactError("TreeSHAP contributions failed the additivity check.")
+        absolute_total = float(np.abs(shap_values).sum())
+        factors = []
+        for feature, shap_value in zip(self.features, shap_values, strict=True):
+            factors.append(
+                {
+                    "feature": feature,
+                    "group": "environmental.soil",
+                    "value": float(values[feature]),
+                    "shap_value": float(shap_value),
+                    "absolute_share": float(abs(shap_value) / absolute_total) if absolute_total else 0.0,
+                    "direction": "increased_risk" if shap_value > 0 else "decreased_risk" if shap_value < 0 else "neutral",
+                }
+            )
+        factors.sort(key=lambda item: item["absolute_share"], reverse=True)
+        return {
+            **prediction,
+            "explanation_method": "TreeSHAP 0.54",
+            "explanation_scope": "environmental_soil_only",
+            "baseline_log_odds": baseline,
+            "model_output_log_odds": model_output,
+            "factor_attribution": {
+                "environmental_signed_total": float(shap_values.sum()),
+                "human_induced_signed_total": 0.0,
+                "environmental_absolute_share": 1.0 if absolute_total else 0.0,
+                "human_induced_absolute_share": 0.0,
+            },
+            "factors": factors,
+            "explanation_warning": ATTRIBUTION_WARNING,
         }
 
 

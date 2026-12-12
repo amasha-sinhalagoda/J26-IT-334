@@ -34,6 +34,32 @@ class FakeLandslideService:
             "warnings": ["research model"],
         }
 
+    def explain(self, features):
+        return {
+            **self.predict(features),
+            "explanation_method": "TreeSHAP test",
+            "explanation_scope": "environmental_soil_only",
+            "baseline_log_odds": -1.0,
+            "model_output_log_odds": -0.5,
+            "factor_attribution": {
+                "environmental_signed_total": 0.5,
+                "human_induced_signed_total": 0.0,
+                "environmental_absolute_share": 1.0,
+                "human_induced_absolute_share": 0.0,
+            },
+            "factors": [
+                {
+                    "feature": "soil_clay_0_30",
+                    "group": "environmental.soil",
+                    "value": features.soil_clay_0_30,
+                    "shap_value": 0.5,
+                    "absolute_share": 1.0,
+                    "direction": "increased_risk",
+                }
+            ],
+            "explanation_warning": "Attribution is not causality.",
+        }
+
 
 def fake_service() -> FakeLandslideService:
     return FakeLandslideService()
@@ -93,3 +119,15 @@ def test_rejects_invalid_coordinates_and_non_finite_values() -> None:
         json={"latitude": 100, "longitude": 80.78, "features": FEATURES},
     )
     assert response.status_code == 422
+
+
+def test_landslide_explanation_contract() -> None:
+    response = client.post(
+        "/api/v1/landslide/explain",
+        json={"latitude": 6.95, "longitude": 80.78, "features": FEATURES},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["explanation_scope"] == "environmental_soil_only"
+    assert body["factor_attribution"]["human_induced_absolute_share"] == 0
+    assert body["factors"][0]["direction"] == "increased_risk"

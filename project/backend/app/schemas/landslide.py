@@ -53,3 +53,29 @@ class LandslideModelInfo(BaseModel):
     development_threshold: float
     intended_use: str
     production_ready: bool = False
+
+
+class FactorContribution(BaseModel):
+    feature: str
+    group: str
+    value: float
+    shap_value: float
+    absolute_share: float = Field(ge=0, le=1)
+    direction: str
+
+
+class FactorGroupAttribution(BaseModel):
+    environmental_signed_total: float
+    human_induced_signed_total: float
+    environmental_absolute_share: float = Field(ge=0, le=1)
+    human_induced_absolute_share: float = Field(ge=0, le=1)
+
+
+class LandslideExplanationResponse(LandslidePredictionResponse):
+    explanation_method: str
+    explanation_scope: str
+    baseline_log_odds: float
+    model_output_log_odds: float
+    factor_attribution: FactorGroupAttribution
+    factors: list[FactorContribution]
+    explanation_warning: str
