@@ -104,3 +104,22 @@ python scripts/download_osm_human_factor_history.py --tiles-per-axis 5
 Do not change the tile count after partial completion unless the existing
 `data/raw/human_factors/osm_history/parts/` directory is moved aside; different grids must not be
 mixed in one output.
+
+### Build temporal human-factor features
+
+After both sanitized history files have downloaded, run:
+
+```powershell
+python scripts/build_temporal_human_factor_features.py
+```
+
+This produces `data/processed/human_factor_features.csv` and
+`data/processed/dataset_temporal_power_terrain_human.csv`. For every sample it calculates road and
+drainage distance, line length and density at 100 m, 250 m and 500 m using only geometry satisfying
+`edit_timestamp <= ref_date < valid_to_timestamp`. The road-steep-slope and drainage-proximity
+columns are exposure proxies; they are not observations of road cutting or blocked drainage and
+must not be presented as causal evidence.
+
+A shareable archive can contain the two sanitized GeoParquet files, their provenance, the derived
+feature table and `docs/human_factor_dataset_sharing.md`. Do not include the private API key, tile
+cache, or combined training table unless every underlying research dataset permits redistribution.
