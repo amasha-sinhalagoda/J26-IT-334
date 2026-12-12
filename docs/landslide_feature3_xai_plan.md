@@ -69,6 +69,20 @@ that human proxies carry a strong location/sampling signal and prevents interpre
 gain as causal evidence. Because the candidate was selected using these same outer folds, the next
 gate is nested spatial validation; no expanded production model should be packaged yet.
 
+### Nested validation and explanation status (2026-12-12)
+
+Nested spatial validation confirmed the environmental-plus-human LightGBM candidate: PR-AUC
+0.5267, ROC-AUC 0.8391 and Brier score 0.1075, versus 0.3753, 0.7433 and 0.1425 for the nested
+environmental baseline. A second 2,000-resample paired spatial-block bootstrap estimated a PR-AUC
+difference of +0.1514 (95% interval +0.0600 to +0.2346), ROC-AUC +0.0958 (+0.0479 to +0.1384),
+and Brier -0.0350 (-0.0595 to -0.0134).
+
+Research model version 2.0.0 is packaged with 22 environmental inputs and six OSM road/drainage
+proxies. Grouped TreeSHAP additivity has been verified. Each explanation preserves signed feature
+values and reports absolute shares for environmental soil, terrain and rainfall plus human-related
+road and drainage proxy groups. The API must retain the warning that these are model-attribution
+shares, not percentages of physical causation.
+
 ## Required human-factor datasets
 
 Every dataset must include provenance, acquisition date, coordinate reference system and a time

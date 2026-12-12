@@ -27,6 +27,7 @@ from train_spatial_cv import SOIL_FEATURES, TERRAIN_FEATURES, metric_row, valida
 RANDOM_SEED = 42
 CANDIDATES = {
     "xgboost_soil_terrain": {
+        "algorithm": "xgboost",
         "features": SOIL_FEATURES + TERRAIN_FEATURES,
         "grid": {
             "n_estimators": [200, 400],
@@ -39,6 +40,7 @@ CANDIDATES = {
         },
     },
     "lightgbm_soil": {
+        "algorithm": "lightgbm",
         "features": SOIL_FEATURES,
         "grid": {
             "n_estimators": [200, 400],
@@ -83,7 +85,8 @@ def class_ratio(labels: pd.Series) -> float:
 
 
 def build_model(candidate: str, parameters: dict[str, Any], labels: pd.Series):
-    if candidate == "xgboost_soil_terrain":
+    algorithm = CANDIDATES[candidate].get("algorithm")
+    if algorithm == "xgboost":
         return XGBClassifier(
             **parameters,
             scale_pos_weight=class_ratio(labels),
@@ -91,7 +94,7 @@ def build_model(candidate: str, parameters: dict[str, Any], labels: pd.Series):
             n_jobs=-1,
             random_state=RANDOM_SEED,
         )
-    if candidate == "lightgbm_soil":
+    if algorithm == "lightgbm":
         return LGBMClassifier(
             **parameters,
             class_weight="balanced",

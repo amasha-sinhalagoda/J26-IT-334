@@ -149,3 +149,20 @@ python scripts/bootstrap_human_factor_improvement.py
 The comparison includes soil, environmental, human-only diagnostic, soil-plus-human and
 environmental-plus-human feature sets. These are candidate-screening results, not final deployment
 estimates. Any selected algorithm and feature set must subsequently pass nested spatial validation.
+
+Run the final nested validation, package model version 2.0.0, and verify grouped TreeSHAP with:
+
+```powershell
+python scripts/nested_human_factor_spatial_cv.py
+python scripts/bootstrap_human_factor_improvement.py `
+  --predictions artifacts/nested_human_factor_spatial_cv/nested_oof_predictions.csv `
+  --output-dir artifacts/nested_human_factor_bootstrap `
+  --reference environmental_lightgbm `
+  --challenger environmental_human_lightgbm
+python scripts/package_expanded_landslide_model.py
+python scripts/explain_expanded_landslide_model.py
+```
+
+Model version 2.0.0 remains a research model. Its grouped TreeSHAP values describe model influence,
+not physical causality, and deployment requires a backend feature service capable of reproducing
+all 28 environmental and human-proxy inputs from an assessment location and reference time.

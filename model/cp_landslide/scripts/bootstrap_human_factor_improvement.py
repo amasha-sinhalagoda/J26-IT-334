@@ -64,14 +64,21 @@ def main() -> None:
         raise ValueError("Use at least 100 bootstrap resamples.")
     data = pd.read_csv(args.data, usecols=["sample_id", "label", "block_id"])
     predictions = pd.read_csv(args.predictions)
-    selected = predictions.loc[
-        predictions["model"].eq(args.model)
-        & predictions["feature_set"].isin([args.reference, args.challenger])
-    ].copy()
-    if selected.duplicated(["sample_id", "feature_set"]).any():
+    if "candidate" in predictions.columns:
+        group_column = "candidate"
+        selected = predictions.loc[
+            predictions[group_column].isin([args.reference, args.challenger])
+        ].copy()
+    else:
+        group_column = "feature_set"
+        selected = predictions.loc[
+            predictions["model"].eq(args.model)
+            & predictions[group_column].isin([args.reference, args.challenger])
+        ].copy()
+    if selected.duplicated(["sample_id", group_column]).any():
         raise ValueError("Duplicate sample/feature-set predictions found.")
     wide = selected.pivot(
-        index="sample_id", columns="feature_set", values="probability"
+        index="sample_id", columns=group_column, values="probability"
     ).reset_index()
     required = {args.reference, args.challenger}
     if not required.issubset(wide.columns):
@@ -138,6 +145,7 @@ def main() -> None:
         "reference": args.reference,
         "challenger": args.challenger,
         "model": args.model,
+        "prediction_group_column": group_column,
         "resamples": args.resamples,
         "attempts": attempts,
         "seed": args.seed,
