@@ -36,3 +36,28 @@ data/processed/dataset_temporal_power.csv
 Rainfall windows end one day before `ref_date` to prevent future information from entering a
 24-hour forecast. The source is a coarse meteorological grid and must not be described as a
 village-scale rainfall measurement.
+
+## Build terrain features
+
+After building rainfall, run:
+
+```powershell
+python scripts/build_copernicus_terrain_features.py
+```
+
+The script downloads the required Copernicus GLO-30 Public tiles from the AWS Open Data
+Registry, clips them to the study extent, and reprojects the surface model to UTM zone 44N at
+30 m before calculating slope and aspect. The table also contains `aspect_sin`, `aspect_cos`,
+and `terrain_flat`; model training should use these circular encodings instead of raw
+`aspect_deg`. It writes:
+
+```text
+data/processed/dataset_temporal_power_terrain.csv
+data/processed/terrain/copernicus_dem_utm44n_30m.tif
+data/processed/terrain/slope_deg_utm44n_30m.tif
+data/processed/terrain/aspect_deg_utm44n_30m.tif
+data/processed/terrain/terrain_provenance.json
+```
+
+Copernicus GLO-30 is a digital surface model, so elevation may include vegetation and built
+structures rather than representing bare-earth terrain everywhere.
