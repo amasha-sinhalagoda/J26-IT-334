@@ -1,0 +1,100 @@
+{
+  "created_at_utc": "2026-12-12T06:18:33.620129+00:00",
+  "input_file": "C:\\Users\\Sadumina Rathnayaka\\Desktop\\Reserach repo\\J26-IT-334\\model\\cp_landslide\\data\\processed\\dataset_temporal_power_terrain.csv",
+  "input_sha256": "9238f64048d611e86de716ce536414a3edda4a8700b85734eb00bcaf5aefcf4d",
+  "random_seed": 42,
+  "quick": true,
+  "selection_order": [
+    "highest mean inner PR-AUC",
+    "highest mean inner ROC-AUC",
+    "lowest mean inner Brier"
+  ],
+  "candidates": {
+    "xgboost_soil_terrain": {
+      "features": [
+        "soil_clay_0_30",
+        "soil_sand_0_30",
+        "soil_silt_0_30",
+        "soil_oc_0_30",
+        "soil_ph_0_30",
+        "soil_bd_0_30",
+        "soil_awc_0_30",
+        "soil_clay_gradient",
+        "soil_cec_0_30",
+        "soil_clay_60_100",
+        "elevation_m",
+        "slope_deg",
+        "terrain_flat",
+        "aspect_sin",
+        "aspect_cos"
+      ],
+      "grid": {
+        "n_estimators": [
+          200,
+          400
+        ],
+        "learning_rate": [
+          0.03,
+          0.07
+        ],
+        "max_depth": [
+          3,
+          4
+        ],
+        "min_child_weight": [
+          3
+        ],
+        "subsample": [
+          0.8
+        ],
+        "colsample_bytree": [
+          0.8
+        ],
+        "reg_lambda": [
+          1.0
+        ]
+      }
+    },
+    "lightgbm_soil": {
+      "features": [
+        "soil_clay_0_30",
+        "soil_sand_0_30",
+        "soil_silt_0_30",
+        "soil_oc_0_30",
+        "soil_ph_0_30",
+        "soil_bd_0_30",
+        "soil_awc_0_30",
+        "soil_clay_gradient",
+        "soil_cec_0_30",
+        "soil_clay_60_100"
+      ],
+      "grid": {
+        "n_estimators": [
+          200,
+          400
+        ],
+        "learning_rate": [
+          0.03,
+          0.07
+        ],
+        "num_leaves": [
+          15,
+          31
+        ],
+        "min_child_samples": [
+          20
+        ],
+        "subsample": [
+          0.8
+        ],
+        "colsample_bytree": [
+          0.8
+        ],
+        "reg_lambda": [
+          1.0
+        ]
+      }
+    }
+  },
+  "outer_test_policy": "Outer fold is never used for tuning or parameter selection."
+}
