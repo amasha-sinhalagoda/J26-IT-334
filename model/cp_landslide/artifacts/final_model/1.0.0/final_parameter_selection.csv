@@ -1,0 +1,5 @@
+parameters,pr_auc,roc_auc,brier
+"{""colsample_bytree"": 0.8, ""learning_rate"": 0.03, ""min_child_samples"": 20, ""n_estimators"": 200, ""num_leaves"": 31, ""reg_lambda"": 1.0, ""subsample"": 0.8}",0.4653129310586533,0.7881808505715211,0.13722771655848262
+"{""colsample_bytree"": 0.8, ""learning_rate"": 0.03, ""min_child_samples"": 20, ""n_estimators"": 400, ""num_leaves"": 15, ""reg_lambda"": 1.0, ""subsample"": 0.8}",0.45707611391916425,0.7951686797167847,0.13813945744867312
+"{""colsample_bytree"": 0.8, ""learning_rate"": 0.03, ""min_child_samples"": 20, ""n_estimators"": 200, ""num_leaves"": 15, ""reg_lambda"": 1.0, ""subsample"": 0.8}",0.4550590790054039,0.7845758711647923,0.13601120986841717
+"{""colsample_bytree"": 0.8, ""learning_rate"": 0.03, ""min_child_samples"": 20, ""n_estimators"": 400, ""num_leaves"": 31, ""reg_lambda"": 1.0, ""subsample"": 0.8}",0.44749275797440546,0.7962885834605952,0.14134577385389155

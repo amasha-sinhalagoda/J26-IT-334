@@ -1,0 +1,6 @@
+# Runtime dependencies for loading model_bundle.joblib.
+numpy==2.5.2
+pandas==3.0.5
+scikit-learn==1.9.0
+lightgbm==4.7.0
+joblib==1.5.3

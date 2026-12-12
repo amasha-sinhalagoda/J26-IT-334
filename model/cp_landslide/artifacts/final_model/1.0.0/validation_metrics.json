@@ -1,0 +1,19 @@
+{
+  "evaluation": "five-fold spatial out-of-fold development evaluation",
+  "rows": 882,
+  "positives": 147,
+  "pr_auc": 0.4653129310586533,
+  "roc_auc": 0.7881808505715211,
+  "brier_raw": 0.13722771655848262,
+  "brier_calibrated": 0.11693373846953115,
+  "true_negative": 496,
+  "false_positive": 239,
+  "false_negative": 29,
+  "true_positive": 118,
+  "recall": 0.8027210884353742,
+  "precision": 0.33053221288515405,
+  "specificity": 0.6748299319727891,
+  "negative_predictive_value": 0.9447619047619048,
+  "f1": 0.46825396825396826,
+  "alert_rate": 0.40476190476190477
+}
