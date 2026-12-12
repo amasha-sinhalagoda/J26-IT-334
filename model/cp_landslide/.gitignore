@@ -5,6 +5,10 @@ data/**
 # Allow documentation describing how to obtain/rebuild the data.
 !data/README.md
 
+# Reproducible training outputs, evaluation CSVs, plots, and model bundles.
+# Regenerate these with the scripts in scripts/ instead of committing them.
+artifacts/**
+
 # Local Python runtime caches
 __pycache__/
 *.py[cod]
