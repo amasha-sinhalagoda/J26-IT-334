@@ -71,11 +71,11 @@ export default function ResearchLandingPage() {
       <HistoricalTimeline />
 
       <section className="overview-system overview-section" id="system">
-        <div className="overview-section-label"><span>02</span><p>SYSTEM OVERVIEW</p></div>
+        <div className="overview-section-label"><span>02</span><p>PROPOSED SOLUTION</p></div>
         <div className="overview-section-main">
-          <p className="overview-eyebrow">CONNECTED OPERATING FLOW</p>
-          <h2>From source data to a shared operational picture.</h2>
-          <p className="overview-lead">IDMERS coordinates four research components through a common assessment flow. Hazard evidence is prepared, assessed, interpreted and passed forward for decision and response support.</p>
+          <p className="overview-eyebrow">FROM EVIDENCE TO EARLIER ACTION</p>
+          <h2>Reducing disaster impacts starts with a clearer, connected picture.</h2>
+          <p className="overview-lead">IDMERS is our proposed approach for bringing hazard assessment, exposed communities, decision support and emergency response into one traceable workflow. It is designed to help authorised teams recognise risk earlier, understand why a location may be vulnerable and coordinate a more informed response.</p>
           <div className="system-flow" aria-label="IDMERS component flow">
             <section className="flow-inputs"><div className="flow-stage-label"><span>A</span><b>INPUT EVIDENCE</b></div><h3>Shared data foundation</h3><p>Validated spatial and historical sources used by the component services.</p><ul>{content.systemInputs.map((item) => <li key={item}>{item}</li>)}</ul></section>
             <div className="flow-connector connector-input" aria-hidden="true"><i/></div>
