@@ -5,12 +5,14 @@ export const landingContent = {
   institution: "SLIIT · Department of Information Technology",
   title: "Integrated intelligence for earlier, better-informed disaster decisions.",
   summary: "A research platform that connects hazard assessment, impact analysis, decision support and emergency response in one operational view.",
-  studyArea: "Nuwara Eliya District, Sri Lanka",
-  divisions: "Walapane · Ambagamuwa · Kotmale",
+  landslideStudyArea: "Nuwara Eliya District",
+  landslideDivisions: "Walapane · Ambagamuwa · Kotmale",
+  floodStudyArea: "Kalu and Kelani river basins",
+  country: "Sri Lanka",
   metadata: [
     { label: "Project", value: "J26-IT-334" },
     { label: "Current release", value: "Research prototype" },
-    { label: "Study area", value: "Nuwara Eliya District" },
+    { label: "Study areas", value: "Nuwara Eliya · Kalu · Kelani" },
     { label: "Operational model", value: "Landslide v2.0.0" },
   ],
   components: [
