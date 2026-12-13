@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { HashRouter, Route, Routes } from "react-router-dom";
-import MapView, { type PopulationDetails, type RoadDetails } from "./MapView";
-import { TIERS, TIER_COLORS } from "./tokens";
-import { parseFloodPriorityCollection, parseRiskCollection } from "./data";
-import type { DataLoadState, FloodPriorityCollection, FloodPriorityProperties, Hazard, LayerMode, RiskCollection, RiskFeature, RiskFilters, RiskProps, VisualizationMode } from "./types";
-import ResearchLandingPage from "./LandingPage";
+import MapView, { type PopulationDetails, type RoadDetails } from "./components/map/MapView";
+import { TIERS, TIER_COLORS } from "./config/map";
+import { parseFloodPriorityCollection, parseRiskCollection } from "./lib/risk-data";
+import type { DataLoadState, FloodPriorityCollection, FloodPriorityProperties, Hazard, LayerMode, RiskCollection, RiskFeature, RiskFilters, RiskProps, VisualizationMode } from "./types/risk";
+import ResearchLandingPage from "./pages/LandingPage";
+import LandslideAssessmentPage from "./pages/LandslideAssessmentPage";
 
 const base = import.meta.env.BASE_URL;
 type FloodHistoryRow = {
@@ -535,6 +536,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<ResearchLandingPage />} />
         <Route path="/map" element={<MapDashboard />} />
+        <Route path="/assess" element={<LandslideAssessmentPage />} />
       </Routes>
     </HashRouter>
   );

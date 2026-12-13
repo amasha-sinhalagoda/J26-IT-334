@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { BASEMAP_STYLE, INITIAL_VIEW, TIERS, TIER_COLORS } from "./tokens";
-import type { FloodPriorityCollection, FloodPriorityProperties, LayerMode, RiskCollection, RiskProps, VisualizationMode } from "./types";
+import { BASEMAP_STYLE, INITIAL_VIEW, TIERS, TIER_COLORS } from "../../config/map";
+import type { FloodPriorityCollection, FloodPriorityProperties, LayerMode, RiskCollection, RiskProps, VisualizationMode } from "../../types/risk";
 
 interface Props {
   landslide: RiskCollection | null;

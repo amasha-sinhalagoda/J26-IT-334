@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseRiskCollection } from "./data";
+import { parseRiskCollection } from "./risk-data";
 
 const feature = (overrides: Record<string, unknown> = {}) => ({
   type: "Feature",

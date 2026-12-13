@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { landingContent } from "./content/en";
+import { landingContent } from "../content/en";
 
 function StudyAreaPlate() {
   return (
@@ -30,6 +30,7 @@ export default function ResearchLandingPage() {
         </Link>
         <nav aria-label="Primary navigation">
           {landingContent.navigation.map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
+          <Link to="/assess">Assess a site</Link>
           <Link className="atlas-open-link" to="/map">Open the map <span>→</span></Link>
         </nav>
       </header>

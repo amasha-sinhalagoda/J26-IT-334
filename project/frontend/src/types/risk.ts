@@ -1,4 +1,4 @@
-import type { Tier } from "./tokens";
+import type { Tier } from "../config/map";
 
 export type Hazard = "landslide" | "flood";
 export type LayerMode = Hazard | "both";
