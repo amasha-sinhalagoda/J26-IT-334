@@ -201,6 +201,14 @@ verified against their manifest checksums.
   all 28 inputs from soil/terrain rasters, NASA POWER rainfall and historical OSM, and returns the
   grouped explanation without requiring users to enter model features manually.
 
+Successful `/assess` requests are committed as one database transaction across
+`assessment_locations`, `risk_assessments`, `component_predictions`, and `audit_logs`. The response
+contains `assessment_id`, `prediction_id`, and `request_id` for traceability. The component
+prediction stores the exact generated input snapshot, source descriptions, proxy warnings, model
+identity, probabilities, threshold, decision, TreeSHAP factors, and grouped attribution. If the
+audit transaction fails, the endpoint returns 503 instead of presenting an unrecorded assessment as
+successful.
+
 The service rejects missing and unknown features. Inputs outside observed training ranges are
 accepted with an explicit reliability warning. The returned threshold is a research-development
 threshold and must not independently trigger evacuation or public alerts.

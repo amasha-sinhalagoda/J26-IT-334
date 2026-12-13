@@ -1,6 +1,10 @@
 from fastapi.testclient import TestClient
 
-from app.api.v1.landslide import feature_provider_dependency, service_dependency
+from app.api.v1.landslide import (
+    assessment_repository_dependency,
+    feature_provider_dependency,
+    service_dependency,
+)
 from app.schemas.landslide import ExpandedLandslideFeatures
 from app.main import app
 
@@ -100,12 +104,28 @@ def fake_feature_provider() -> FakeFeatureProvider:
     return FakeFeatureProvider()
 
 
+class FakeAssessmentRepository:
+    def save_completed(self, **kwargs):
+        from uuid import UUID
+
+        assert kwargs["explanation"]["model"]["version"] == "test"
+        return (
+            UUID("11111111-1111-1111-1111-111111111111"),
+            UUID("22222222-2222-2222-2222-222222222222"),
+        )
+
+
+def fake_assessment_repository() -> FakeAssessmentRepository:
+    return FakeAssessmentRepository()
+
+
 client = TestClient(app)
 
 
 def setup_module() -> None:
     app.dependency_overrides[service_dependency] = fake_service
     app.dependency_overrides[feature_provider_dependency] = fake_feature_provider
+    app.dependency_overrides[assessment_repository_dependency] = fake_assessment_repository
 
 
 def teardown_module() -> None:
@@ -184,3 +204,5 @@ def test_location_date_assessment_contract() -> None:
     assert body["generated_features"]["road_nearest_m"] == 80.0
     assert body["feature_sources"]["rainfall"] == "test"
     assert body["feature_warnings"] == ["test proxy warning"]
+    assert body["assessment_id"] == "11111111-1111-1111-1111-111111111111"
+    assert body["prediction_id"] == "22222222-2222-2222-2222-222222222222"

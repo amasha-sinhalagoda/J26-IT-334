@@ -112,6 +112,8 @@ class LandslideExplanationResponse(LandslidePredictionResponse):
 
 
 class LandslideAssessmentResponse(LandslideExplanationResponse):
+    assessment_id: UUID
+    prediction_id: UUID
     latitude: float
     longitude: float
     assessment_date: date
