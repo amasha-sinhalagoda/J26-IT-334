@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { landingContent as content } from "../content/en";
+import ProposedSolution from "../components/overview/ProposedSolution";
 
 function HistoricalTimeline() {
   const timeline = useRef<HTMLDivElement>(null);
@@ -70,28 +71,7 @@ export default function ResearchLandingPage() {
 
       <HistoricalTimeline />
 
-      <section className="overview-system overview-section" id="system">
-        <div className="overview-section-label"><span>02</span><p>PROPOSED SOLUTION</p></div>
-        <div className="overview-section-main">
-          <p className="overview-eyebrow">FROM EVIDENCE TO EARLIER ACTION</p>
-          <h2>Reducing disaster impacts starts with a clearer, connected picture.</h2>
-          <p className="overview-lead">IDMERS is our proposed approach for bringing hazard assessment, exposed communities, decision support and emergency response into one traceable workflow. It is designed to help authorised teams recognise risk earlier, understand why a location may be vulnerable and coordinate a more informed response.</p>
-          <div className="system-flow" aria-label="IDMERS component flow">
-            <section className="flow-inputs"><div className="flow-stage-label"><span>A</span><b>INPUT EVIDENCE</b></div><h3>Shared data foundation</h3><p>Validated spatial and historical sources used by the component services.</p><ul>{content.systemInputs.map((item) => <li key={item}>{item}</li>)}</ul></section>
-            <div className="flow-connector connector-input" aria-hidden="true"><i/></div>
-            <div className="flow-hazards">
-              {content.components.slice(0, 2).map((component) => <article key={component.number} className={component.tone === "ready" ? "flow-ready" : ""}><div><span>{component.number}</span><b className={`component-status ${component.tone}`}>{component.status}</b></div><h3>{component.title}</h3><p>{component.text}</p>{component.tone === "ready" && <Link to="/assess">Open landslide assessment</Link>}</article>)}
-            </div>
-            <div className="flow-connector connector-merge" aria-hidden="true"><i/></div>
-            <div className="flow-support">
-              {content.components.slice(2).map((component) => <article key={component.number}><div><span>{component.number}</span><b className={`component-status ${component.tone}`}>{component.status}</b></div><h3>{component.title}</h3><p>{component.text}</p></article>)}
-            </div>
-            <div className="flow-connector connector-output" aria-hidden="true"><i/></div>
-            <section className="flow-output"><div className="flow-stage-label"><span>B</span><b>SYSTEM OUTPUT</b></div><h3>{content.systemOutput.title}</h3><p>{content.systemOutput.text}</p><dl><div><dt>Interface</dt><dd>Web-GIS dashboard</dd></div><div><dt>Record</dt><dd>Assessment and audit history</dd></div><div><dt>Users</dt><dd>Researchers and response officers</dd></div></dl></section>
-          </div>
-          <div className="flow-legend"><span><i className="legend-live"/> Available now</span><span><i className="legend-progress"/> In development</span><p>Component outputs use a shared data contract so additional services can be integrated without redesigning the complete flow.</p></div>
-        </div>
-      </section>
+      <ProposedSolution />
 
       <section className="overview-workflow" id="workflow"><div className="overview-section-label"><span>03</span><p>OPERATING MODEL</p></div><div className="overview-section-main"><p className="overview-eyebrow">DATA TO DECISION</p><h2>A traceable path from evidence to action.</h2><div className="workflow-line">{content.workflow.map((step) => <article key={step.number}><span>{step.number}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></article>)}</div></div></section>
 
