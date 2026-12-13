@@ -1,87 +1,36 @@
 import { Link } from "react-router-dom";
-import { landingContent } from "../content/en";
-
-function StudyAreaPlate() {
-  return (
-    <div className="atlas-plate" role="img" aria-label={landingContent.mapPlaceholderLabel}>
-      <div className="atlas-plate-grid" />
-      <span className="plate-label">RESEARCH STUDY AREA</span>
-      <span className="plate-coordinates">06° 55′ N / 80° 46′ E</span>
-      <span className="plate-contour contour-one" />
-      <span className="plate-contour contour-two" />
-      <span className="plate-contour contour-three" />
-      <span className="plate-route route-one" />
-      <span className="plate-route route-two" />
-      <span className="plate-marker marker-one"><i /> Walapane</span>
-      <span className="plate-marker marker-two"><i /> Ambagamuwa</span>
-      <span className="plate-marker marker-three"><i /> Kotmale</span>
-      <span className="plate-caption">{landingContent.mapPlaceholderCaption}</span>
-    </div>
-  );
-}
+import { landingContent as content } from "../content/en";
 
 export default function ResearchLandingPage() {
-  return (
-    <div className="atlas-page">
-      <header className="atlas-header">
-        <Link className="atlas-wordmark" to="/">
-          <span>{landingContent.institution}</span>
-          {landingContent.wordmark}
-        </Link>
-        <nav aria-label="Primary navigation">
-          {landingContent.navigation.map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
-          <Link to="/assess">Assess a site</Link>
-          <Link className="atlas-open-link" to="/map">Open the map <span>→</span></Link>
-        </nav>
-      </header>
+  return <div className="overview-page">
+    <header className="overview-header">
+      <Link className="overview-brand" to="/"><span className="overview-mark">ID</span><span><strong>{content.product}</strong><small>{content.fullName}</small></span></Link>
+      <nav aria-label="Primary navigation"><a href="#system">System</a><a href="#workflow">Workflow</a><a href="#governance">Governance</a><Link className="overview-secondary" to="/assess">Assess a site</Link><Link className="overview-primary" to="/map">Open dashboard <span>→</span></Link></nav>
+    </header>
 
-      <main>
-        <section className="atlas-hero" aria-labelledby="hero-title">
-          <div className="atlas-hero-copy">
-            <p className="atlas-kicker">{landingContent.project} <span>/</span> INTEGRATED HAZARD INTELLIGENCE</p>
-            <h1 id="hero-title">{landingContent.title}</h1>
-            {landingContent.hero.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-            <div className="atlas-study-area"><span>Study area</span><strong>Walapane · Ambagamuwa · Kotmale</strong><small>Nuwara Eliya District, Sri Lanka</small></div>
-          </div>
-          <div className="atlas-hero-visual"><StudyAreaPlate /></div>
-          <p className="atlas-demo-note">{landingContent.demoNote}</p>
-        </section>
+    <main>
+      <section className="overview-hero">
+        <div className="overview-hero-copy">
+          <p className="overview-kicker"><span>{content.project}</span> INTEGRATED DISASTER INTELLIGENCE</p>
+          <h1>See the risk.<br />Support the <em>response.</em></h1>
+          <p className="overview-summary">{content.summary}</p>
+          <div className="overview-actions"><Link className="overview-primary hero-action" to="/map">Open operations dashboard <span>→</span></Link><Link className="overview-text-link" to="/assess">Assess a location</Link></div>
+          <div className="overview-trust"><div className="trust-pulse"><i/><span><b>System online</b><small>API and spatial services</small></span></div><div><span><b>Landslide v2.0.0</b><small>Explainable site assessment</small></span></div></div>
+        </div>
+        <div className="overview-hero-foot"><p>From environmental evidence to coordinated decision support—bringing hazard assessment, impact context and response planning into one shared operational view.</p><div className="overview-scope"><span>Operational study area</span><strong>{content.studyArea}</strong><small>{content.divisions}</small></div></div>
+      </section>
 
-        <section className="atlas-meta" aria-label="Project information">
-          {landingContent.metadata.map((item) => <div key={item.label}><span>{item.label}</span><strong>{item.value}</strong></div>)}
-        </section>
+      <section className="overview-meta" aria-label="Project information">{content.metadata.map((item) => <div key={item.label}><span>{item.label}</span><strong>{item.value}</strong></div>)}</section>
 
-        <section className="atlas-history" id="history" aria-labelledby="history-title">
-          <div className="atlas-history-marker"><span>01</span><strong>WHY THIS WORK</strong></div>
-          <div className="atlas-history-event"><span className="atlas-event-date">LATE 2025</span><h2 id="history-title">Cyclone Ditwah</h2><div className="atlas-event-numbers"><strong>646<small>deaths</small></strong><strong>173<small>missing</small></strong><strong>2.2m<small>people affected</small></strong></div></div>
-          <div className="atlas-history-copy"><p>About 2.2 million people were affected across all 25 districts. The event caused 646 deaths and left 173 people missing.</p><p>NBRO and DMC warnings are issued at district or division level, not for a specific slope or village. This project investigates how connected evidence can support more local decision-making.</p><small>Source: UN Sri Lanka situation report, January 2026.</small></div>
-        </section>
+      <section className="overview-system overview-section" id="system"><div className="overview-section-label"><span>01</span><p>SYSTEM OVERVIEW</p></div><div className="overview-section-main"><p className="overview-eyebrow">CONNECTED COMPONENTS</p><h2>One platform, four areas of responsibility.</h2><p className="overview-lead">Each component has a defined role. Together they move from hazard evidence to an operational context that decision-makers can inspect and communicate.</p><div className="component-grid">{content.components.map((component) => <article key={component.number} className={component.tone === "ready" ? "component-ready" : ""}><div><span>{component.number}</span><b className={`component-status ${component.tone}`}>{component.status}</b></div><h3>{component.title}</h3><p>{component.text}</p>{component.tone === "ready" && <Link to="/assess">Open component <span>→</span></Link>}</article>)}</div></div></section>
 
-        <section className="atlas-system atlas-section" id="system" aria-labelledby="system-title">
-          <div className="atlas-section-label">02 / THE WHOLE SYSTEM</div>
-          <div className="atlas-system-main"><h2 id="system-title">{landingContent.system.title}</h2><p className="atlas-lead">{landingContent.system.intro}</p>
-            <ol className="atlas-component-flow">{landingContent.system.components.map((component) => <li key={component.number}><span>{component.number}</span><div><h3>{component.title}</h3><p>{component.text}</p></div><b>In Progress</b></li>)}</ol>
-          </div>
-        </section>
+      <section className="overview-workflow" id="workflow"><div className="overview-section-label"><span>02</span><p>OPERATING MODEL</p></div><div className="overview-section-main"><p className="overview-eyebrow">DATA TO DECISION</p><h2>A traceable path from evidence to action.</h2><div className="workflow-line">{content.workflow.map((step) => <article key={step.number}><span>{step.number}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></article>)}</div></div></section>
 
-        <section className="atlas-workflow-band" id="workflow" aria-labelledby="workflow-title">
-          <div className="atlas-section-label">03 / HOW IT WORKS</div>
-          <div className="atlas-workflow-main"><h2 id="workflow-title">{landingContent.workflow.title}</h2><p className="atlas-lead">Data <span>→</span> models <span>→</span> map <span>→</span> decision</p>
-            <ol className="atlas-workflow-list">{landingContent.workflow.steps.map((step) => <li key={step.number}><span>{step.number}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></li>)}</ol>
-            <Link className="atlas-inline-link" to="/map">Open the map component <span>→</span></Link>
-          </div>
-        </section>
+      <section className="overview-capabilities overview-section"><div className="overview-section-label"><span>03</span><p>CURRENT CAPABILITY</p></div><div className="overview-section-main"><p className="overview-eyebrow">LANDSLIDE COMPONENT</p><h2>Built to explain an individual site assessment.</h2><div className="capability-grid">{content.capabilities.map((item) => <article key={item.label}><strong>{item.value}</strong><span>{item.label}</span><p>{item.detail}</p></article>)}</div><div className="capability-callout"><div><span>AVAILABLE NOW</span><h3>Site-level landslide assessment</h3><p>Select a location and historical date to generate probability, threshold comparison and factor-level SHAP attribution.</p></div><Link className="overview-primary" to="/assess">Start assessment <span>→</span></Link></div></div></section>
 
-        <section className="atlas-limits atlas-section" id="limits" aria-labelledby="limits-title">
-          <div className="atlas-section-label">{landingContent.limits.label}</div>
-          <div className="atlas-limits-main"><h2 id="limits-title">{landingContent.limits.title}</h2><ol>{landingContent.limits.items.map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span><p>{item}</p></li>)}</ol></div>
-        </section>
+      <section className="overview-governance" id="governance"><div className="overview-section-label"><span>04</span><p>RESPONSIBLE USE</p></div><div className="overview-section-main"><p className="overview-eyebrow">RESEARCH BOUNDARIES</p><h2>Decision support, with limitations made visible.</h2><ol>{content.boundaries.map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span><p>{item}</p></li>)}</ol></div></section>
+    </main>
 
-        <section className="atlas-team atlas-section" aria-labelledby="team-title">
-          <div className="atlas-section-label">{landingContent.team.label}</div>
-          <div className="atlas-team-main"><h2 id="team-title">A component-led project</h2><table><thead><tr><th>Component</th><th>Team member</th></tr></thead><tbody>{landingContent.team.rows.map((row) => <tr key={row.component}><td>{row.component}</td><td>{row.member}</td></tr>)}</tbody></table></div>
-        </section>
-      </main>
-    </div>
-  );
+    <footer className="overview-footer"><div><strong>{content.product}</strong><span>{content.fullName}</span></div><div><span>{content.institution}</span><span>Research prototype · {content.project}</span></div></footer>
+  </div>;
 }
