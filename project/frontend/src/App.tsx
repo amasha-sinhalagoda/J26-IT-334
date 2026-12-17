@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { HashRouter, Link, Route, Routes } from "react-router-dom";
-import { BellRing, Binoculars, ChevronDown, CircleHelp, Layers3, MapPinned, Menu, Printer, Search, Share2, ShieldCheck, UsersRound, Waves } from "lucide-react";
+import { BellRing, Binoculars, CalendarDays, ChevronDown, CircleHelp, CloudRain, Droplets, Gauge, Layers3, MapPinned, Menu, Printer, Search, Share2, ShieldCheck, TrendingUp, UsersRound, Waves } from "lucide-react";
 import MapView, { type PopulationDetails, type RoadDetails } from "./components/map/MapView";
 import { TIERS, TIER_COLORS } from "./config/map";
 import { parseFloodPriorityCollection, parseRiskCollection } from "./lib/risk-data";
@@ -110,6 +110,24 @@ function FloodHistoryChart({ rows }: { rows: FloodHistoryRow[] }) {
   const max = Math.max(...values);
   const points = values.map((value, index) => `${(index / (values.length - 1)) * 180},${36 - ((value - min) / Math.max(max - min, 0.001)) * 28}`).join(" ");
   return <div className="flood-history-chart"><span>Water level over 2025</span><svg viewBox="0 0 180 40" role="img" aria-label="Water level history"><polyline points={points} fill="none" stroke="#35b9e9" strokeWidth="2" /></svg></div>;
+}
+
+function RiskGauge({ value, label, color }: { value: number; label: string; color: string }) {
+  const normalized = Math.max(0, Math.min(value, 1));
+  const radius = 44;
+  const circumference = Math.PI * radius;
+  return <div className="risk-gauge" role="meter" aria-label={`${label}: ${Math.round(normalized * 100)} percent`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(normalized * 100)}>
+    <svg viewBox="0 0 112 64" aria-hidden="true"><path d="M 12 56 A 44 44 0 0 1 100 56" pathLength={circumference} /><path className="risk-gauge-value" d="M 12 56 A 44 44 0 0 1 100 56" pathLength={circumference} style={{ stroke: color, strokeDasharray: `${normalized * circumference} ${circumference}` }} /></svg>
+    <strong>{normalized.toFixed(2)}</strong><span>{label}</span>
+  </div>;
+}
+
+function RainfallProfile({ risk }: { risk: RiskProps }) {
+  const entries: Array<[string, number | undefined]> = [["Current", risk.rainfall], ["3 day", risk.rainfall_3day], ["7 day", risk.rainfall_7day]];
+  const available = entries.filter((entry): entry is [string, number] => entry[1] !== undefined);
+  if (available.length === 0) return null;
+  const max = Math.max(...available.map(([, value]) => value), 1);
+  return <section className="evidence-profile"><div className="detail-section-heading"><CloudRain size={15}/><span>Rainfall evidence</span></div>{available.map(([label, value]) => <div className="evidence-row" key={label}><span>{label}</span><i><b style={{ width: `${Math.max(5, value / max * 100)}%` }}/></i><strong>{value.toFixed(1)} mm</strong></div>)}<small>Observed rainfall windows are indicators, not factor-contribution values.</small></section>;
 }
 
 function formatRoadClass(value?: string) {
@@ -432,10 +450,11 @@ function MapDashboard() {
       )}
 
       {selected && (
-        <aside className="right card" aria-live="polite">
+        <aside className={`right card risk-detail-panel ${selected.hazard}`} aria-live="polite">
           <button className="close" onClick={() => setSelected(null)} aria-label="Close details">×</button>
           <h3>{selected.hazard === "landslide" ? "Landslide" : "Flood"} · {selected.id}</h3>
           <span className="chip" style={{ background: TIER_COLORS[selected.tier] }}>{selected.tier}</span>
+          <div className="risk-visual-summary"><RiskGauge value={selected.score} label="Relative risk" color={TIER_COLORS[selected.tier]}/><div><p>Risk tier for the selected scenario and active filters.</p>{selected.confidence !== undefined && <div className="confidence-line"><span>Model confidence</span><i><b style={{ width: `${selected.confidence * 100}%` }}/></i><strong>{Math.round(selected.confidence * 100)}%</strong></div>}</div></div>
           {selected.hazard === "landslide" && selected.date.startsWith("Scenario:") && (
             <p className="detail-scenario"><strong>Scenario</strong>{selected.date.replace("Scenario:", "").trim()}</p>
           )}
@@ -460,8 +479,14 @@ function MapDashboard() {
             {!selected.date.startsWith("Scenario:") && <><dt>Date</dt><dd>{selected.date}</dd></>}
             {selected.model_version && <><dt>Model version</dt><dd>{selected.model_version}</dd></>}
           </dl>
+          <RainfallProfile risk={selected}/>
+          <div className="detail-meta-grid">
+            <div><CalendarDays size={14}/><span>Date or scenario</span><strong>{selected.date.replace("Scenario:", "").trim()}</strong></div>
+            <div><Gauge size={14}/><span>Model</span><strong>{selected.model_version || "Not supplied"}</strong></div>
+          </div>
           {selected.demo && <p className="note">Placeholder values, not model results.</p>}
           {selected.hazard === "landslide" && <p className="note">This is a modelled point for the selected rainfall scenario, not a mapped landslide boundary.</p>}
+          {selected.hazard === "landslide" && <Link className="detail-primary-action" to="/assess">Open factor-level assessment <TrendingUp size={15}/></Link>}
           {selected.hazard === "flood" && selected.location && <FloodHistoryChart rows={floodHistory.filter((row) => row.Location === selected.location)} />}
           {selected.hazard === "flood" && selectedRiskArea && (
             <button className="assessment-link" onClick={() => { setSelectedFloodPriority(selectedRiskArea); setAssessmentTab("overview"); setSelected(null); }}>
@@ -494,6 +519,11 @@ function MapDashboard() {
           <button className="close" onClick={() => setSelectedPopulation(null)} aria-label="Close population details">×</button>
           <span className="population-kicker">POPULATION EXPOSURE</span>
           <h3>{selectedPopulation.ds_division || selectedPopulation.shapeName || "DS division"}</h3>
+          <div className="population-hero-metrics">
+            <div><UsersRound size={16}/><strong>{selectedPopulation.population?.toLocaleString() ?? "—"}</strong><span>Total population</span></div>
+            <div><ShieldCheck size={16}/><strong>{((selectedPopulation.children_0_14 ?? 0) + (selectedPopulation.elderly_60_plus ?? 0)).toLocaleString()}</strong><span>Age-sensitive groups</span></div>
+          </div>
+          {selectedPopulation.population && selectedPopulation.male !== undefined && selectedPopulation.female !== undefined && <div className="demographic-profile"><div><span>Male</span><strong>{Math.round(selectedPopulation.male / selectedPopulation.population * 100)}%</strong></div><i><b style={{ width: `${selectedPopulation.male / selectedPopulation.population * 100}%` }}/></i><div><span>Female</span><strong>{Math.round(selectedPopulation.female / selectedPopulation.population * 100)}%</strong></div></div>}
           <p className="note">{selectedPopulation.district}{selectedPopulation.province ? ` · ${selectedPopulation.province}` : ""}</p>
           <dl>
             <dt>Total population</dt><dd>{selectedPopulation.population?.toLocaleString() ?? "Unavailable"}</dd>
@@ -528,6 +558,7 @@ function MapDashboard() {
             <strong>{selectedFloodPriority.priority_level}</strong>
             <b>{selectedFloodPriority.priority_score.toFixed(2)}</b>
           </div>
+          <div className="priority-gauge-wrap"><RiskGauge value={selectedFloodPriority.priority_score} label="Priority score" color={TIER_COLORS[selectedFloodPriority.priority_level]}/><p>This score ranks the selected area for review. It is not a flood probability.</p></div>
           <div className="impact-summary">
             <span>HUMAN IMPACT CONTEXT</span>
             {selectedAreaExposure ? (
