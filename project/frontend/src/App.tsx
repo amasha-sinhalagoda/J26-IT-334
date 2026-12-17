@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { HashRouter, Route, Routes } from "react-router-dom";
+import { BellRing, Binoculars, ChevronDown, CircleHelp, Layers3, MapPinned, Menu, Printer, Search, Share2, ShieldCheck, UsersRound, Waves } from "lucide-react";
 import MapView, { type PopulationDetails, type RoadDetails } from "./components/map/MapView";
 import { TIERS, TIER_COLORS } from "./config/map";
 import { parseFloodPriorityCollection, parseRiskCollection } from "./lib/risk-data";
@@ -17,6 +18,14 @@ type PopulationArea = PopulationDetails & {
   ds_division?: string;
   district?: string;
 };
+type WorkflowStage = "observe" | "assess" | "understand" | "plan" | "alert";
+const workflowStages: Array<{ id: WorkflowStage; label: string; icon: typeof Binoculars }> = [
+  { id: "observe", label: "Observe", icon: Binoculars },
+  { id: "assess", label: "Assess", icon: MapPinned },
+  { id: "understand", label: "Understand", icon: Layers3 },
+  { id: "plan", label: "Plan", icon: ShieldCheck },
+  { id: "alert", label: "Alert", icon: BellRing },
+];
 const floodSeverityScore: Record<string, number> = { "Very Low": 0.1, Low: 0.25, Moderate: 0.5, High: 0.75, "Very High": 1 };
 const floodTier = (severity: string) => (severity in floodSeverityScore ? severity : "Moderate") as RiskProps["tier"];
 
@@ -212,6 +221,7 @@ function MapDashboard() {
   const [floodHistory, setFloodHistory] = useState<FloodHistoryRow[]>([]);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [floodDate, setFloodDate] = useState("");
+  const [workflowStage, setWorkflowStage] = useState<WorkflowStage>("observe");
 
   useEffect(() => {
     fetch(`${base}data/flood_timeseries_2025.json`)
@@ -301,7 +311,8 @@ function MapDashboard() {
       {errors.length > 0 && <div className="error-banner" role="alert">{errors.join(" ")} <button onClick={() => { landslideState.retry(); floodState.retry(); floodPriorityState.retry(); }}>Retry</button></div>}
       <MapView landslide={filteredLandslide} flood={filteredFlood} floodPriority={floodPriority} selectedFloodPriorityName={selectedFloodPriority?.boundary_name ?? null} mode={mode} visualization={visualization} terrain={terrain} contours={contours} roads={roads} population={population} selectedId={selected?.id ?? null} onSelect={(risk, relatedArea) => { setSelected(risk); setSelectedRiskArea(relatedArea ?? null); if (risk) { setSelectedRoad(null); setSelectedPopulation(null); setSelectedFloodPriority(null); setSelectedExposure(null); } }} onRoadSelect={(road) => { setSelectedRoad(road); if (road) { setSelected(null); setSelectedRiskArea(null); setSelectedPopulation(null); setSelectedFloodPriority(null); setSelectedExposure(null); } }} onPopulationSelect={(record) => { setSelectedPopulation(record); if (record) { setSelected(null); setSelectedRiskArea(null); setSelectedRoad(null); setSelectedFloodPriority(null); setSelectedExposure(null); } }} onFloodPrioritySelect={(area) => { setSelectedFloodPriority(area); setAssessmentTab("overview"); if (area) { setSelected(null); setSelectedRiskArea(null); setSelectedRoad(null); setSelectedPopulation(null); setSelectedExposure(null); } }} />
 
-      <header className="topbar card">
+      <header className="topbar command-bar">
+        <div className="command-brand"><span className="command-mark">ID</span><div><strong>IDMERS</strong><small>Operations centre</small></div></div>
         <div className="brand">
           <span className="eyebrow">SRI LANKA · LIVE RISK VIEW</span>
           <strong>Integrated Flood &amp; Landslide Risk System</strong>
@@ -309,20 +320,28 @@ function MapDashboard() {
         <div className="top-stats"><span><b>{features.length}</b> locations</span><span><i className="pulse-dot" /> map ready</span></div>
         <span className="scenario-badge"><span className="scenario-label">SCENARIO</span>{scenario}</span>
         <div className="map-actions" aria-label="Map actions">
-          <button onClick={printMap}>Print</button>
-          <button onClick={shareMap}>Share</button>
+          <button onClick={printMap}><Printer size={15}/><span>Print</span></button>
+          <button onClick={shareMap}><Share2 size={15}/><span>Share</span></button>
+          <button title="Help and guidance"><CircleHelp size={15}/><span>Help</span></button>
         </div>
         {anyDemo && <span className="demo-badge">DEMO DATA</span>}
         <label className="language">Language <select value={language} onChange={(event) => setLanguage(event.target.value as typeof language)}><option value="en">English</option><option value="si">සිංහල</option><option value="ta">தமிழ்</option></select></label>
       </header>
       {shareMessage && <div className="map-toast" role="status" onAnimationEnd={() => setShareMessage(null)}>{shareMessage}</div>}
 
-      <aside className="left card" aria-label="Map controls">
+      <nav className="workflow-rail" aria-label="Operational workflow">
+        <span className="workflow-title">WORKFLOW</span>
+        {workflowStages.map(({ id, label, icon: Icon }, index) => <button key={id} className={workflowStage === id ? "active" : ""} aria-current={workflowStage === id ? "step" : undefined} onClick={() => setWorkflowStage(id)}><span>{String(index + 1).padStart(2,"0")}</span><Icon size={17}/><b>{label}</b></button>)}
+      </nav>
+
+      <aside className="left card operations-panel" aria-label="Map controls">
+        <div className="panel-heading"><div><span>01 / OBSERVE</span><h2>Situation overview</h2><p>Choose the hazards and contextual evidence shown on the operational map.</p></div><button title="Panel menu"><Menu size={18}/></button></div>
+        <div className="panel-section-title"><span>Hazard intelligence</span><small>{features.length} visible</small></div>
         <h3>{labels.layers}</h3>
         <div className="switch" role="group" aria-label="Layer">
-          {(["landslide", "flood", "both"] as LayerMode[]).map((layer) => <button key={layer} className={mode === layer ? "on" : ""} aria-pressed={mode === layer} onClick={() => setMode(layer)}>{layer === "landslide" ? "Landslide" : layer === "flood" ? "Flood" : "Both"}</button>)}
+          {(["landslide", "flood", "both"] as LayerMode[]).map((layer) => <button key={layer} className={mode === layer ? "on" : ""} aria-pressed={mode === layer} onClick={() => setMode(layer)}>{layer === "landslide" ? <><MapPinned size={15}/>Landslide</> : layer === "flood" ? <><Waves size={15}/>Flood</> : <><Layers3 size={15}/>Combined</>}</button>)}
         </div>
-        <h3>View style</h3>
+        <div className="panel-section-title"><span>Map representation</span></div>
         <div className="view-switch" role="group" aria-label="Map view style">
           {(["markers", "heatmap", "emergency"] as VisualizationMode[]).map((view) => (
             <button key={view} className={visualization === view ? "on" : ""} aria-pressed={visualization === view} onClick={() => setVisualization(view)}>
@@ -331,7 +350,7 @@ function MapDashboard() {
           ))}
         </div>
         {visualization === "emergency" && <p className="focus-note"><span className="pulse-dot" /> Showing High and Very High risk only</p>}
-        <label className="field">{labels.search}<input type="search" value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.target.value })} placeholder="ID, area, river, hazard" /></label>
+        <label className="field operational-search"><span>{labels.search}</span><div><Search size={15}/><input type="search" value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.target.value })} placeholder="Area, river, ID or hazard" /></div></label>
         {mode !== "landslide" && filters.query.trim() && floodPriority && (
           <div className="area-search-results" aria-label="Flood area search results">
             {floodPriority.features
@@ -351,13 +370,13 @@ function MapDashboard() {
           <input type="range" min="0" max="1" step="0.01" value={filters.minScore} onChange={(event) => setFilters({ ...filters, minScore: Math.min(Number(event.target.value), filters.maxScore) })} />
           <input type="range" min="0" max="1" step="0.01" value={filters.maxScore} onChange={(event) => setFilters({ ...filters, maxScore: Math.max(Number(event.target.value), filters.minScore) })} />
         </label>
-        <details className="context-details">
-          <summary>Context layers &amp; legend</summary>
+        <details className="context-details" open>
+          <summary><span>Operational context</span><ChevronDown size={15}/></summary>
           <div className="terrain-tools">
-            <label><input type="checkbox" checked={contours} onChange={(event) => setContours(event.target.checked)} /> Elevation contours</label>
-            <label><input type="checkbox" checked={terrain} onChange={(event) => setTerrain(event.target.checked)} /> 3D terrain</label>
-            <label><input type="checkbox" checked={roads} onChange={(event) => setRoads(event.target.checked)} /> Road network</label>
-            <label><input type="checkbox" checked={population} onChange={(event) => setPopulation(event.target.checked)} /> Population exposure</label>
+            <label><span><Layers3 size={15}/>Elevation contours</span><input type="checkbox" checked={contours} onChange={(event) => setContours(event.target.checked)} /></label>
+            <label><span><MapPinned size={15}/>3D terrain</span><input type="checkbox" checked={terrain} onChange={(event) => setTerrain(event.target.checked)} /></label>
+            <label><span><ShieldCheck size={15}/>Road network</span><input type="checkbox" checked={roads} onChange={(event) => setRoads(event.target.checked)} /></label>
+            <label><span><UsersRound size={15}/>Population exposure</span><input type="checkbox" checked={population} onChange={(event) => setPopulation(event.target.checked)} /></label>
           </div>
           <h3>{labels.relative}</h3>
           <ul className="legend">
