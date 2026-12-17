@@ -4,6 +4,8 @@ import { BellRing, Binoculars, CalendarDays, ChevronDown, CircleHelp, CloudRain,
 import MapView, { type PopulationDetails, type RoadDetails } from "./components/map/MapView";
 import { TIERS, TIER_COLORS } from "./config/map";
 import { parseFloodPriorityCollection, parseRiskCollection } from "./lib/risk-data";
+import { createLandslideAssessment } from "./services/landslide-assessment";
+import type { LandslideAssessment } from "./types/assessment";
 import type { DataLoadState, FloodPriorityCollection, FloodPriorityProperties, Hazard, LayerMode, RiskCollection, RiskFeature, RiskFilters, RiskProps, VisualizationMode } from "./types/risk";
 import ResearchLandingPage from "./pages/LandingPage";
 import LandslideAssessmentPage from "./pages/LandslideAssessmentPage";
@@ -33,6 +35,7 @@ const workflowCopy: Record<WorkflowStage, { number: string; title: string; descr
   plan: { number: "04", title: "Plan the response", description: "Review access roads and prepare the operational context needed for response planning." },
   alert: { number: "05", title: "Prepare an alert", description: "Review verified evidence before selecting or communicating an alert level." },
 };
+const liveProcessingStages = ["Reading soil properties", "Deriving terrain context", "Loading rainfall history", "Measuring roads and drainage", "Running LightGBM model", "Calculating SHAP explanation"];
 const floodSeverityScore: Record<string, number> = { "Very Low": 0.1, Low: 0.25, Moderate: 0.5, High: 0.75, "Very High": 1 };
 const floodTier = (severity: string) => (severity in floodSeverityScore ? severity : "Moderate") as RiskProps["tier"];
 
@@ -226,7 +229,7 @@ function MapDashboard() {
   const floodPriority = floodPriorityState.data;
   const populationAreasState = usePopulationAreas();
   const populationAreas = populationAreasState.data;
-  const [mode, setMode] = useState<LayerMode>("both");
+  const [mode, setMode] = useState<LayerMode>("landslide");
   const [selected, setSelected] = useState<RiskProps | null>(null);
   const [limitsOpen, setLimitsOpen] = useState(true);
   const [language, setLanguage] = useState<"en" | "si" | "ta">("en");
@@ -247,6 +250,12 @@ function MapDashboard() {
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [floodDate, setFloodDate] = useState("");
   const [workflowStage, setWorkflowStage] = useState<WorkflowStage>("observe");
+  const [selectedCoordinates, setSelectedCoordinates] = useState<[number, number] | null>(null);
+  const [liveAssessmentDate, setLiveAssessmentDate] = useState("2019-11-29");
+  const [liveAssessment, setLiveAssessment] = useState<LandslideAssessment | null>(null);
+  const [liveAssessmentLoading, setLiveAssessmentLoading] = useState(false);
+  const [liveAssessmentError, setLiveAssessmentError] = useState<string | null>(null);
+  const [liveAssessmentStage, setLiveAssessmentStage] = useState(0);
 
   useEffect(() => {
     fetch(`${base}data/flood_timeseries_2025.json`)
@@ -297,7 +306,7 @@ function MapDashboard() {
     normalizeAreaName(row.ds_division) === normalizeAreaName(selectedFloodPriority.Division)
   );
   const selectedVisible = selected && features.some((feature) => feature.properties.id === selected.id);
-  const hasMapSelection = Boolean(selected || selectedRoad || selectedPopulation || selectedFloodPriority);
+  const hasMapSelection = Boolean(selected || selectedRoad || selectedPopulation || selectedFloodPriority || selectedCoordinates);
   const activeWorkflow = workflowCopy[workflowStage];
   const filteredLandslide = useMemo(() => landslide ? { ...landslide, features: features.filter((feature) => feature.properties.hazard === "landslide") } : null, [landslide, features]);
   const filteredFlood = useMemo(() => floodForDate ? { ...floodForDate, features: features.filter((feature) => feature.properties.hazard === "flood") } : null, [floodForDate, features]);
@@ -333,10 +342,29 @@ function MapDashboard() {
 
   if (loading) return <div className="status-screen" role="status">Loading risk data…</div>;
 
+  async function runLiveLandslideAssessment() {
+    if (!selectedCoordinates) return;
+    setLiveAssessmentLoading(true);
+    setLiveAssessmentStage(0);
+    setLiveAssessmentError(null);
+    const progressTimer = window.setInterval(() => setLiveAssessmentStage((stage) => Math.min(stage + 1, liveProcessingStages.length - 1)), 850);
+    try {
+      const [longitude, latitude] = selectedCoordinates;
+      setLiveAssessment(await createLandslideAssessment({ latitude, longitude, assessment_date: liveAssessmentDate }));
+    } catch (reason) {
+      setLiveAssessment(null);
+      setLiveAssessmentError(reason instanceof Error ? reason.message : "The live model assessment failed.");
+    } finally {
+      window.clearInterval(progressTimer);
+      setLiveAssessmentLoading(false);
+    }
+  }
+
   return (
     <div className="app" lang={language === "si" ? "si" : language === "ta" ? "ta" : "en"}>
       {errors.length > 0 && <div className="error-banner" role="alert">{errors.join(" ")} <button onClick={() => { landslideState.retry(); floodState.retry(); floodPriorityState.retry(); }}>Retry</button></div>}
-      <MapView landslide={filteredLandslide} flood={filteredFlood} floodPriority={floodPriority} selectedFloodPriorityName={selectedFloodPriority?.boundary_name ?? null} mode={mode} visualization={visualization} terrain={terrain} contours={contours} roads={roads} population={population} selectedId={selected?.id ?? null} onSelect={(risk, relatedArea) => { setSelected(risk); setSelectedRiskArea(relatedArea ?? null); if (risk) { setWorkflowStage("assess"); setSelectedRoad(null); setSelectedPopulation(null); setSelectedFloodPriority(null); setSelectedExposure(null); } }} onRoadSelect={(road) => { setSelectedRoad(road); if (road) { setWorkflowStage("plan"); setSelected(null); setSelectedRiskArea(null); setSelectedPopulation(null); setSelectedFloodPriority(null); setSelectedExposure(null); } }} onPopulationSelect={(record) => { setSelectedPopulation(record); if (record) { setWorkflowStage("understand"); setSelected(null); setSelectedRiskArea(null); setSelectedRoad(null); setSelectedFloodPriority(null); setSelectedExposure(null); } }} onFloodPrioritySelect={(area) => { setSelectedFloodPriority(area); setAssessmentTab("overview"); if (area) { setWorkflowStage("assess"); setSelected(null); setSelectedRiskArea(null); setSelectedRoad(null); setSelectedPopulation(null); setSelectedExposure(null); } }} />
+      <MapView landslide={filteredLandslide} flood={filteredFlood} floodPriority={floodPriority} selectedFloodPriorityName={selectedFloodPriority?.boundary_name ?? null} mode={mode} visualization={visualization} terrain={terrain} contours={contours} roads={roads} population={population} selectedId={selected?.id ?? null} assessmentLocation={!selected ? selectedCoordinates : null} onLocationSelect={(coordinates) => { setSelectedCoordinates(coordinates); setLiveAssessment(null); setLiveAssessmentError(null); if (coordinates) { setWorkflowStage("assess"); setSelected(null); setSelectedRoad(null); setSelectedPopulation(null); setSelectedFloodPriority(null); } }} onSelect={(risk, relatedArea, coordinates) => { setSelected(risk); if (risk) setSelectedCoordinates(coordinates ?? null); setSelectedRiskArea(relatedArea ?? null); setLiveAssessment(null); setLiveAssessmentError(null); if (risk) { setWorkflowStage("assess"); setSelectedRoad(null); setSelectedPopulation(null); setSelectedFloodPriority(null); setSelectedExposure(null); } }} onRoadSelect={(road) => { setSelectedRoad(road); if (road) { setWorkflowStage("plan"); setSelected(null); setSelectedCoordinates(null); setLiveAssessment(null); setSelectedRiskArea(null); setSelectedPopulation(null); setSelectedFloodPriority(null); setSelectedExposure(null); } }} onPopulationSelect={(record) => { setSelectedPopulation(record); if (record) { setWorkflowStage("understand"); setSelected(null); setSelectedCoordinates(null); setLiveAssessment(null); setSelectedRiskArea(null); setSelectedRoad(null); setSelectedFloodPriority(null); setSelectedExposure(null); } }} onFloodPrioritySelect={(area) => { setSelectedFloodPriority(area); setAssessmentTab("overview"); if (area) { setWorkflowStage("assess"); setSelected(null); setSelectedCoordinates(null); setLiveAssessment(null); setSelectedRiskArea(null); setSelectedRoad(null); setSelectedPopulation(null); setSelectedExposure(null); } }} />
+      <div className="pilot-boundary-key"><i/><span><b>Nuwara Eliya District</b><small>Current landslide pilot boundary</small></span></div>
 
       <header className="topbar command-bar">
         <div className="command-brand"><span className="command-mark">ID</span><div><strong>IDMERS</strong><small>Operations centre</small></div></div>
@@ -366,7 +394,7 @@ function MapDashboard() {
         <div className="panel-section-title"><span>Hazard intelligence</span><small>{features.length} visible</small></div>
         <h3>{labels.layers}</h3>
         <div className="switch" role="group" aria-label="Layer">
-          {(["landslide", "flood", "both"] as LayerMode[]).map((layer) => <button key={layer} className={mode === layer ? "on" : ""} aria-pressed={mode === layer} onClick={() => setMode(layer)}>{layer === "landslide" ? <><MapPinned size={15}/>Landslide</> : layer === "flood" ? <><Waves size={15}/>Flood</> : <><Layers3 size={15}/>Combined</>}</button>)}
+          {(["landslide", "flood", "both"] as LayerMode[]).map((layer) => <button key={layer} className={mode === layer ? "on" : ""} aria-pressed={mode === layer} onClick={() => { setMode(layer); if (layer === "flood") setPopulation(false); }}>{layer === "landslide" ? <><MapPinned size={15}/>Landslide</> : layer === "flood" ? <><Waves size={15}/>Flood</> : <><Layers3 size={15}/>Combined</>}</button>)}
         </div>
         <div className="panel-section-title"><span>Map representation</span></div>
         <div className="view-switch" role="group" aria-label="Map view style">
@@ -378,6 +406,7 @@ function MapDashboard() {
         </div>
         {visualization === "emergency" && <p className="focus-note"><span className="pulse-dot" /> Showing High and Very High risk only</p>}
         <label className="field operational-search"><span>{labels.search}</span><div><Search size={15}/><input type="search" value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.target.value })} placeholder="Area, river, ID or hazard" /></div></label>
+        {mode !== "flood" && <div className="map-click-hint"><MapPinned size={14}/><span><b>Pilot coverage: Nuwara Eliya District only</b><small>Click a location within the district to run the landslide model.</small></span></div>}
         {mode !== "landslide" && filters.query.trim() && floodPriority && (
           <div className="area-search-results" aria-label="Flood area search results">
             {floodPriority.features
@@ -397,7 +426,7 @@ function MapDashboard() {
           <input type="range" min="0" max="1" step="0.01" value={filters.minScore} onChange={(event) => setFilters({ ...filters, minScore: Math.min(Number(event.target.value), filters.maxScore) })} />
           <input type="range" min="0" max="1" step="0.01" value={filters.maxScore} onChange={(event) => setFilters({ ...filters, maxScore: Math.max(Number(event.target.value), filters.minScore) })} />
         </label>
-        <details className="context-details" open>
+        <details className="context-details">
           <summary><span>Operational context</span><ChevronDown size={15}/></summary>
           <div className="terrain-tools">
             <label><span><Layers3 size={15}/>Elevation contours</span><input type="checkbox" checked={contours} onChange={(event) => setContours(event.target.checked)} /></label>
@@ -411,7 +440,7 @@ function MapDashboard() {
               <li key={t}><label><input type="checkbox" checked={filters.tiers.includes(t)} onChange={() => setFilters({ ...filters, tiers: filters.tiers.includes(t) ? filters.tiers.filter((tier) => tier !== t) : [...filters.tiers, t] })} /><span className="dot" style={{ background: TIER_COLORS[t] }} />{t}</label></li>
             ))}
           </ul>
-          <div className="map-key"><span><i className="key-mark landslide-key" /> Terraced peak <small>modelled slope point</small></span><span><i className="key-mark flood-key" /> Blue dot <small>flood station</small></span><span><i className="river-key" /> Blue line <small>river context</small></span></div>
+          <div className="map-key"><span><i className="key-mark flood-key" /> Blue dot <small>flood station</small></span><span><i className="river-key" /> Blue line <small>river context</small></span></div>
           <p className="note">Markers show modelled or monitored points. They do not show measured landslide or flood extent; scores rank places and are not probabilities.</p>
         </details>
       </aside>
@@ -449,12 +478,44 @@ function MapDashboard() {
         </aside>
       )}
 
+      {!selected && selectedCoordinates && (
+        <aside className="right card free-assessment-panel" aria-live="polite">
+          <button className="close" onClick={() => { setSelectedCoordinates(null); setLiveAssessment(null); }} aria-label="Close location assessment">×</button>
+          <div className="detail-overline"><span><MapPinned size={14}/> NEW MAP LOCATION</span><small>Click anywhere to move</small></div>
+          <h3>Assess this location</h3>
+          <p className="free-location-coordinates">{selectedCoordinates[1].toFixed(5)}° N · {selectedCoordinates[0].toFixed(5)}° E</p>
+          <section className="live-model-card">
+            <div className="live-model-heading"><div><i/><span>REAL MODEL / BACKEND</span><h4>Site-level landslide assessment</h4></div></div>
+            <label>Assessment date<input type="date" min="2015-07-08" max="2024-07-02" value={liveAssessmentDate} onChange={(event) => setLiveAssessmentDate(event.target.value)}/></label>
+            <button className="live-model-action" type="button" disabled={liveAssessmentLoading} onClick={runLiveLandslideAssessment}>{liveAssessmentLoading ? "Running model…" : "Run live model assessment"}<TrendingUp size={16}/></button>
+            {liveAssessmentLoading && <div className="model-processing" role="status">{liveProcessingStages.map((stage,index)=><div className={index<liveAssessmentStage?"done":index===liveAssessmentStage?"active":""} key={stage}><i>{index<liveAssessmentStage?"✓":String(index+1).padStart(2,"0")}</i><span>{stage}</span></div>)}</div>}
+            {liveAssessmentError && <p className="live-model-error">{liveAssessmentError}</p>}
+            {liveAssessment && <div className="live-model-result"><div className="live-result-status"><span>{liveAssessment.risk_detected?"REVIEW":"MONITOR"}</span><strong>{(liveAssessment.calibrated_probability*100).toFixed(1)}%</strong><small>Calibrated probability</small></div><div className="live-attribution"><div><span>Environmental</span><strong>{(liveAssessment.factor_attribution.environmental_absolute_share*100).toFixed(0)}%</strong></div><i style={{"--environmental-share":`${liveAssessment.factor_attribution.environmental_absolute_share*100}%`} as React.CSSProperties}/><div><span>Human proxies</span><strong>{(liveAssessment.factor_attribution.human_induced_absolute_share*100).toFixed(0)}%</strong></div></div><Link className="free-result-link" to="/assess">Open full factor explanation</Link></div>}
+          </section>
+          <p className="drawer-caution">This is research decision support, not an official warning. The assessment is recorded for traceability.</p>
+        </aside>
+      )}
+
       {selected && (
         <aside className={`right card risk-detail-panel ${selected.hazard}`} aria-live="polite">
           <button className="close" onClick={() => setSelected(null)} aria-label="Close details">×</button>
           <h3>{selected.hazard === "landslide" ? "Landslide" : "Flood"} · {selected.id}</h3>
           <span className="chip" style={{ background: TIER_COLORS[selected.tier] }}>{selected.tier}</span>
           <div className="risk-visual-summary"><RiskGauge value={selected.score} label="Relative risk" color={TIER_COLORS[selected.tier]}/><div><p>Risk tier for the selected scenario and active filters.</p>{selected.confidence !== undefined && <div className="confidence-line"><span>Model confidence</span><i><b style={{ width: `${selected.confidence * 100}%` }}/></i><strong>{Math.round(selected.confidence * 100)}%</strong></div>}</div></div>
+          {selected.hazard === "landslide" && selectedCoordinates && <section className="live-model-card">
+            <div className="live-model-heading"><div><i/><span>REAL MODEL / BACKEND</span><h4>Run site assessment</h4></div><small>{selectedCoordinates[1].toFixed(5)}° N<br/>{selectedCoordinates[0].toFixed(5)}° E</small></div>
+            <label>Assessment date<input type="date" min="2015-07-08" max="2024-07-02" value={liveAssessmentDate} onChange={(event) => setLiveAssessmentDate(event.target.value)}/></label>
+            <button className="live-model-action" type="button" disabled={liveAssessmentLoading} onClick={runLiveLandslideAssessment}>{liveAssessmentLoading ? "Running model…" : "Run live model assessment"}<TrendingUp size={16}/></button>
+            {liveAssessmentLoading && <div className="model-processing" role="status">{liveProcessingStages.map((stage,index)=><div className={index<liveAssessmentStage?"done":index===liveAssessmentStage?"active":""} key={stage}><i>{index<liveAssessmentStage?"✓":String(index+1).padStart(2,"0")}</i><span>{stage}</span></div>)}</div>}
+            {liveAssessmentError && <p className="live-model-error">{liveAssessmentError}</p>}
+            {liveAssessment && <div className="live-model-result">
+              <div className="live-result-status"><span>{liveAssessment.risk_detected ? "REVIEW" : "MONITOR"}</span><strong>{(liveAssessment.calibrated_probability * 100).toFixed(1)}%</strong><small>Calibrated probability</small></div>
+              <div className="live-threshold"><span>Development threshold</span><i><b style={{ width:`${Math.min(100,liveAssessment.calibrated_probability * 100)}%` }}/><em style={{ left:`${Math.min(100,liveAssessment.development_threshold * 100)}%` }}/></i><strong>{(liveAssessment.development_threshold * 100).toFixed(1)}%</strong></div>
+              <div className="live-attribution"><div><span>Environmental</span><strong>{(liveAssessment.factor_attribution.environmental_absolute_share * 100).toFixed(0)}%</strong></div><i style={{ "--environmental-share": `${liveAssessment.factor_attribution.environmental_absolute_share * 100}%` } as React.CSSProperties}/><div><span>Human proxies</span><strong>{(liveAssessment.factor_attribution.human_induced_absolute_share * 100).toFixed(0)}%</strong></div></div>
+              <div className="live-factor-list"><span>STRONGEST LOCAL FACTORS</span>{[...liveAssessment.factors].sort((a,b)=>Math.abs(b.shap_value)-Math.abs(a.shap_value)).slice(0,4).map((factor)=><div key={factor.feature}><b>{factor.feature.replace(/_/g," ")}</b><i className={factor.shap_value>=0?"up":"down"}/><strong>{factor.shap_value>=0?"+":""}{factor.shap_value.toFixed(3)}</strong></div>)}</div>
+              <small className="live-trace">Model {liveAssessment.model.name} v{liveAssessment.model.version} · Assessment {liveAssessment.assessment_id.slice(0,8)}</small>
+            </div>}
+          </section>}
           {selected.hazard === "landslide" && selected.date.startsWith("Scenario:") && (
             <p className="detail-scenario"><strong>Scenario</strong>{selected.date.replace("Scenario:", "").trim()}</p>
           )}

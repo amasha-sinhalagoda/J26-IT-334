@@ -14,7 +14,9 @@ interface Props {
   contours: boolean;
   roads: boolean;
   population: boolean;
-  onSelect: (p: RiskProps | null, relatedArea?: FloodPriorityProperties) => void;
+  onSelect: (p: RiskProps | null, relatedArea?: FloodPriorityProperties, coordinates?: [number, number]) => void;
+  assessmentLocation: [number, number] | null;
+  onLocationSelect: (coordinates: [number, number] | null) => void;
   onRoadSelect: (road: RoadDetails | null) => void;
   onPopulationSelect: (population: PopulationDetails | null) => void;
   floodPriority: FloodPriorityCollection | null;
@@ -119,12 +121,12 @@ function markerImage(kind: "flood" | "landslide"): ImageData {
   return g.getImageData(0, 0, size, size);
 }
 
-export default function MapView({ landslide, flood, mode, selectedId, visualization, terrain, contours, roads, population, onSelect, onRoadSelect, onPopulationSelect, floodPriority, selectedFloodPriorityName, onFloodPrioritySelect }: Props) {
+export default function MapView({ landslide, flood, mode, selectedId, assessmentLocation, visualization, terrain, contours, roads, population, onSelect, onLocationSelect, onRoadSelect, onPopulationSelect, floodPriority, selectedFloodPriorityName, onFloodPrioritySelect }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const ready = useRef(false);
-  const latest = useRef({ landslide, flood, floodPriority, mode, selectedId, visualization, terrain, contours, roads, population });
-  latest.current = { landslide, flood, floodPriority, mode, selectedId, visualization, terrain, contours, roads, population };
+  const latest = useRef({ landslide, flood, floodPriority, mode, selectedId, assessmentLocation, visualization, terrain, contours, roads, population });
+  latest.current = { landslide, flood, floodPriority, mode, selectedId, assessmentLocation, visualization, terrain, contours, roads, population };
   const pulseFrame = useRef<number | null>(null);
   const fittedData = useRef(false);
   const [coordinates, setCoordinates] = useState<[number, number] | null>(null);
@@ -147,6 +149,7 @@ export default function MapView({ landslide, flood, mode, selectedId, visualizat
       map.addSource("landslide", { type: "geojson", data: empty });
       map.addSource("flood", { type: "geojson", data: empty });
       map.addSource("selected", { type: "geojson", data: empty });
+      map.addSource("assessment-location", { type: "geojson", data: empty });
       map.addSource("terrain-dem", {
         type: "raster-dem",
         tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
@@ -162,6 +165,17 @@ export default function MapView({ landslide, flood, mode, selectedId, visualizat
       });
       map.addSource("population", { type: "geojson", data: `${import.meta.env.BASE_URL}data/ds_population.geojson` });
       map.addSource("flood-priority", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+
+      map.addLayer({
+        id: "pilot-district-fill", type: "fill", source: "population",
+        filter: ["==", ["get", "district"], "Nuwara Eliya"],
+        paint: { "fill-color": "#ff9b62", "fill-opacity": 0.08 },
+      });
+      map.addLayer({
+        id: "pilot-district-outline", type: "line", source: "population",
+        filter: ["==", ["get", "district"], "Nuwara Eliya"],
+        paint: { "line-color": "#ff9b62", "line-width": 2.4, "line-opacity": 0.95, "line-dasharray": [2, 2] },
+      });
 
       map.addLayer({
         id: "flood-priority-fill", type: "fill", source: "flood-priority",
@@ -270,6 +284,16 @@ export default function MapView({ landslide, flood, mode, selectedId, visualizat
         id: "selected-layer", type: "circle", source: "selected",
         paint: { "circle-radius": 14, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#4aa3df", "circle-stroke-width": 3 },
       });
+      map.addLayer({
+        id: "assessment-location-pulse", type: "circle", source: "assessment-location",
+        paint: { "circle-radius": 19, "circle-color": "rgba(255,139,92,.12)", "circle-stroke-color": "rgba(255,139,92,.35)", "circle-stroke-width": 1 },
+      });
+      map.addLayer({
+        id: "assessment-location", type: "circle", source: "assessment-location",
+        paint: { "circle-radius": 7, "circle-color": "#ff8b5c", "circle-stroke-color": "#fff", "circle-stroke-width": 2 },
+      });
+      map.moveLayer("pilot-district-fill", "landslide-layer");
+      map.moveLayer("pilot-district-outline");
 
       ["landslide-layer", "flood-layer"].forEach((id) => {
         map.on("click", id, (e) => {
@@ -278,7 +302,7 @@ export default function MapView({ landslide, flood, mode, selectedId, visualizat
             const relatedArea = id === "flood-layer"
               ? latest.current.floodPriority?.features.find((area) => pointInFloodArea([e.lngLat.lng, e.lngLat.lat], area))?.properties
               : undefined;
-            onSelect(f.properties as unknown as RiskProps, relatedArea);
+            onSelect(f.properties as unknown as RiskProps, relatedArea, [e.lngLat.lng, e.lngLat.lat]);
           }
         });
         map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
@@ -308,6 +332,7 @@ export default function MapView({ landslide, flood, mode, selectedId, visualizat
         const populationHit = map.queryRenderedFeatures(e.point, { layers: ["population-layer"] });
         const floodPriorityHit = map.queryRenderedFeatures(e.point, { layers: ["flood-priority-fill"] });
         if (hit.length === 0 && roadHit.length === 0 && populationHit.length === 0 && floodPriorityHit.length === 0) {
+          onLocationSelect(latest.current.mode === "flood" ? null : [e.lngLat.lng, e.lngLat.lat]);
           onSelect(null);
           onRoadSelect(null);
           onPopulationSelect(null);
@@ -331,17 +356,18 @@ export default function MapView({ landslide, flood, mode, selectedId, visualizat
   function sync() {
     const map = mapRef.current;
     if (!map || !ready.current) return;
-    const { landslide, flood, mode, selectedId, visualization, terrain, contours, roads, population } = latest.current;
+    const { landslide, flood, mode, selectedId, assessmentLocation, visualization, terrain, contours, roads, population } = latest.current;
     if (landslide) (map.getSource("landslide") as maplibregl.GeoJSONSource).setData(landslide as unknown as GeoJSON.FeatureCollection);
     if (flood) (map.getSource("flood") as maplibregl.GeoJSONSource).setData(flood as unknown as GeoJSON.FeatureCollection);
     if (floodPriority) (map.getSource("flood-priority") as maplibregl.GeoJSONSource).setData(floodPriority as unknown as GeoJSON.FeatureCollection);
     const markersVisible = visualization === "markers" || visualization === "emergency";
-    const landslideVisibility = mode === "flood" || !markersVisible ? "none" : "visible";
+    const landslideVisibility = "none";
     const floodVisibility = mode === "landslide" || !markersVisible ? "none" : "visible";
     map.setLayoutProperty("landslide-layer", "visibility", landslideVisibility);
     map.setLayoutProperty("flood-layer", "visibility", floodVisibility);
-    map.setLayoutProperty("flood-priority-fill", "visibility", floodPriority && (mode === "flood" || mode === "both") ? "visible" : "none");
-    map.setLayoutProperty("flood-priority-outline", "visibility", floodPriority && (mode === "flood" || mode === "both") ? "visible" : "none");
+    const priorityAreaVisibility = floodPriority && selectedFloodPriorityName && (mode === "flood" || mode === "both") ? "visible" : "none";
+    map.setLayoutProperty("flood-priority-fill", "visibility", priorityAreaVisibility);
+    map.setLayoutProperty("flood-priority-outline", "visibility", priorityAreaVisibility);
     const priorityFilter: maplibregl.FilterSpecification | null = selectedFloodPriorityName
       ? ["==", ["get", "boundary_name"], selectedFloodPriorityName]
       : null;
@@ -361,6 +387,8 @@ export default function MapView({ landslide, flood, mode, selectedId, visualizat
     const all = [...(landslide?.features ?? []), ...(flood?.features ?? [])];
     const sel = all.filter((f) => f.properties.id === selectedId);
     (map.getSource("selected") as maplibregl.GeoJSONSource).setData({ type: "FeatureCollection", features: sel } as unknown as GeoJSON.FeatureCollection);
+    const assessmentFeatures = assessmentLocation ? [{ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: assessmentLocation }, properties: {} }] : [];
+    (map.getSource("assessment-location") as maplibregl.GeoJSONSource).setData({ type: "FeatureCollection", features: assessmentFeatures } as GeoJSON.FeatureCollection);
   }
 
   function animateFloodPulse() {
@@ -372,7 +400,7 @@ export default function MapView({ landslide, flood, mode, selectedId, visualizat
   }
 
   // push data / switch / selection changes into the map
-  useEffect(() => { sync(); }, [landslide, flood, floodPriority, selectedFloodPriorityName, mode, selectedId, visualization, terrain, contours, roads, population]);
+  useEffect(() => { sync(); }, [landslide, flood, floodPriority, selectedFloodPriorityName, mode, selectedId, assessmentLocation, visualization, terrain, contours, roads, population]);
 
   useEffect(() => {
     if (!selectedId) return;
