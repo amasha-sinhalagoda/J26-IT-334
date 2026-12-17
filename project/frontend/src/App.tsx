@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { HashRouter, Route, Routes } from "react-router-dom";
+import { HashRouter, Link, Route, Routes } from "react-router-dom";
 import { BellRing, Binoculars, ChevronDown, CircleHelp, Layers3, MapPinned, Menu, Printer, Search, Share2, ShieldCheck, UsersRound, Waves } from "lucide-react";
 import MapView, { type PopulationDetails, type RoadDetails } from "./components/map/MapView";
 import { TIERS, TIER_COLORS } from "./config/map";
@@ -26,6 +26,13 @@ const workflowStages: Array<{ id: WorkflowStage; label: string; icon: typeof Bin
   { id: "plan", label: "Plan", icon: ShieldCheck },
   { id: "alert", label: "Alert", icon: BellRing },
 ];
+const workflowCopy: Record<WorkflowStage, { number: string; title: string; description: string }> = {
+  observe: { number: "01", title: "Situation overview", description: "Choose the hazards and contextual evidence shown on the operational map." },
+  assess: { number: "02", title: "Assess a location", description: "Select a hazard point, flood-priority area, or population boundary to inspect its evidence." },
+  understand: { number: "03", title: "Understand impact", description: "Combine hazard severity with population, terrain, roads, and local context." },
+  plan: { number: "04", title: "Plan the response", description: "Review access roads and prepare the operational context needed for response planning." },
+  alert: { number: "05", title: "Prepare an alert", description: "Review verified evidence before selecting or communicating an alert level." },
+};
 const floodSeverityScore: Record<string, number> = { "Very Low": 0.1, Low: 0.25, Moderate: 0.5, High: 0.75, "Very High": 1 };
 const floodTier = (severity: string) => (severity in floodSeverityScore ? severity : "Moderate") as RiskProps["tier"];
 
@@ -272,6 +279,8 @@ function MapDashboard() {
     normalizeAreaName(row.ds_division) === normalizeAreaName(selectedFloodPriority.Division)
   );
   const selectedVisible = selected && features.some((feature) => feature.properties.id === selected.id);
+  const hasMapSelection = Boolean(selected || selectedRoad || selectedPopulation || selectedFloodPriority);
+  const activeWorkflow = workflowCopy[workflowStage];
   const filteredLandslide = useMemo(() => landslide ? { ...landslide, features: features.filter((feature) => feature.properties.hazard === "landslide") } : null, [landslide, features]);
   const filteredFlood = useMemo(() => floodForDate ? { ...floodForDate, features: features.filter((feature) => feature.properties.hazard === "flood") } : null, [floodForDate, features]);
 
@@ -309,7 +318,7 @@ function MapDashboard() {
   return (
     <div className="app" lang={language === "si" ? "si" : language === "ta" ? "ta" : "en"}>
       {errors.length > 0 && <div className="error-banner" role="alert">{errors.join(" ")} <button onClick={() => { landslideState.retry(); floodState.retry(); floodPriorityState.retry(); }}>Retry</button></div>}
-      <MapView landslide={filteredLandslide} flood={filteredFlood} floodPriority={floodPriority} selectedFloodPriorityName={selectedFloodPriority?.boundary_name ?? null} mode={mode} visualization={visualization} terrain={terrain} contours={contours} roads={roads} population={population} selectedId={selected?.id ?? null} onSelect={(risk, relatedArea) => { setSelected(risk); setSelectedRiskArea(relatedArea ?? null); if (risk) { setSelectedRoad(null); setSelectedPopulation(null); setSelectedFloodPriority(null); setSelectedExposure(null); } }} onRoadSelect={(road) => { setSelectedRoad(road); if (road) { setSelected(null); setSelectedRiskArea(null); setSelectedPopulation(null); setSelectedFloodPriority(null); setSelectedExposure(null); } }} onPopulationSelect={(record) => { setSelectedPopulation(record); if (record) { setSelected(null); setSelectedRiskArea(null); setSelectedRoad(null); setSelectedFloodPriority(null); setSelectedExposure(null); } }} onFloodPrioritySelect={(area) => { setSelectedFloodPriority(area); setAssessmentTab("overview"); if (area) { setSelected(null); setSelectedRiskArea(null); setSelectedRoad(null); setSelectedPopulation(null); setSelectedExposure(null); } }} />
+      <MapView landslide={filteredLandslide} flood={filteredFlood} floodPriority={floodPriority} selectedFloodPriorityName={selectedFloodPriority?.boundary_name ?? null} mode={mode} visualization={visualization} terrain={terrain} contours={contours} roads={roads} population={population} selectedId={selected?.id ?? null} onSelect={(risk, relatedArea) => { setSelected(risk); setSelectedRiskArea(relatedArea ?? null); if (risk) { setWorkflowStage("assess"); setSelectedRoad(null); setSelectedPopulation(null); setSelectedFloodPriority(null); setSelectedExposure(null); } }} onRoadSelect={(road) => { setSelectedRoad(road); if (road) { setWorkflowStage("plan"); setSelected(null); setSelectedRiskArea(null); setSelectedPopulation(null); setSelectedFloodPriority(null); setSelectedExposure(null); } }} onPopulationSelect={(record) => { setSelectedPopulation(record); if (record) { setWorkflowStage("understand"); setSelected(null); setSelectedRiskArea(null); setSelectedRoad(null); setSelectedFloodPriority(null); setSelectedExposure(null); } }} onFloodPrioritySelect={(area) => { setSelectedFloodPriority(area); setAssessmentTab("overview"); if (area) { setWorkflowStage("assess"); setSelected(null); setSelectedRiskArea(null); setSelectedRoad(null); setSelectedPopulation(null); setSelectedExposure(null); } }} />
 
       <header className="topbar command-bar">
         <div className="command-brand"><span className="command-mark">ID</span><div><strong>IDMERS</strong><small>Operations centre</small></div></div>
@@ -335,7 +344,7 @@ function MapDashboard() {
       </nav>
 
       <aside className="left card operations-panel" aria-label="Map controls">
-        <div className="panel-heading"><div><span>01 / OBSERVE</span><h2>Situation overview</h2><p>Choose the hazards and contextual evidence shown on the operational map.</p></div><button title="Panel menu"><Menu size={18}/></button></div>
+        <div className="panel-heading"><div><span>{activeWorkflow.number} / {workflowStage.toUpperCase()}</span><h2>{activeWorkflow.title}</h2><p>{activeWorkflow.description}</p></div><button title="Panel menu"><Menu size={18}/></button></div>
         <div className="panel-section-title"><span>Hazard intelligence</span><small>{features.length} visible</small></div>
         <h3>{labels.layers}</h3>
         <div className="switch" role="group" aria-label="Layer">
@@ -357,7 +366,7 @@ function MapDashboard() {
               .filter((feature) => `${feature.properties.boundary_name} ${feature.properties.District} ${feature.properties.Division}`.toLowerCase().includes(filters.query.trim().toLowerCase()))
               .slice(0, 5)
               .map((feature) => (
-                <button key={feature.properties.boundary_name} onClick={() => { setSelectedFloodPriority(feature.properties); setSelectedExposure(null); setAssessmentTab("overview"); }}>
+                <button key={feature.properties.boundary_name} onClick={() => { setWorkflowStage("assess"); setSelectedFloodPriority(feature.properties); setSelectedExposure(null); setAssessmentTab("overview"); }}>
                   <span>{feature.properties.boundary_name}</span><small>{feature.properties.priority_level} · {feature.properties.priority_score.toFixed(2)}</small>
                 </button>
               ))}
@@ -388,6 +397,39 @@ function MapDashboard() {
           <p className="note">Markers show modelled or monitored points. They do not show measured landslide or flood extent; scores rank places and are not probabilities.</p>
         </details>
       </aside>
+
+      {workflowStage !== "observe" && !hasMapSelection && (
+        <aside className="workflow-drawer" aria-live="polite">
+          <div className="workflow-drawer-head"><span>{activeWorkflow.number} / OPERATIONAL STEP</span><h2>{activeWorkflow.title}</h2><p>{activeWorkflow.description}</p></div>
+          {workflowStage === "assess" && <>
+            <div className="selection-guide">
+              <button onClick={() => { setMode("landslide"); setPopulation(false); }}><MapPinned size={18}/><span><b>Landslide point</b><small>Inspect model score and confidence</small></span></button>
+              <button onClick={() => { setMode("flood"); setPopulation(false); }}><Waves size={18}/><span><b>Flood area or station</b><small>Inspect severity and area priority</small></span></button>
+              <button onClick={() => { setMode("both"); setPopulation(true); }}><UsersRound size={18}/><span><b>Population boundary</b><small>Inspect community exposure context</small></span></button>
+            </div>
+            <p className="drawer-instruction"><i/>Select a visible feature directly on the map. Its assessment will open here with evidence and limitations.</p>
+            <Link className="drawer-primary" to="/assess">Run detailed landslide assessment</Link>
+          </>}
+          {workflowStage === "understand" && <>
+            <div className="context-matrix">
+              <button className={population ? "enabled" : ""} onClick={() => setPopulation((value) => !value)}><UsersRound size={17}/><span>Population exposure</span><b>{population ? "ON" : "OFF"}</b></button>
+              <button className={roads ? "enabled" : ""} onClick={() => setRoads((value) => !value)}><ShieldCheck size={17}/><span>Road network</span><b>{roads ? "ON" : "OFF"}</b></button>
+              <button className={contours ? "enabled" : ""} onClick={() => setContours((value) => !value)}><Layers3 size={17}/><span>Terrain contours</span><b>{contours ? "ON" : "OFF"}</b></button>
+            </div>
+            <button className="drawer-primary" onClick={() => { setMode("both"); setPopulation(true); setRoads(true); }}>Show combined operational context</button>
+          </>}
+          {workflowStage === "plan" && <>
+            <div className="workflow-readiness"><ShieldCheck size={24}/><div><strong>Response planning view</strong><p>Enable the road network and select a road segment to review access information.</p></div></div>
+            <button className="drawer-primary" onClick={() => { setRoads(true); setPopulation(true); }}>Enable roads and population</button>
+            <p className="drawer-caution">Damage and blockage status require verified incident reports and are not inferred from OpenStreetMap attributes.</p>
+          </>}
+          {workflowStage === "alert" && <>
+            <div className="alert-readiness"><span>LOW</span><span>WATCH</span><span>WARNING</span><span>EVACUATE</span></div>
+            <div className="workflow-readiness"><BellRing size={24}/><div><strong>Evidence review required</strong><p>Select an assessed location before preparing an alert decision.</p></div></div>
+            <p className="drawer-caution">Alert publication is not enabled in this research prototype. Final decisions require authorized human review.</p>
+          </>}
+        </aside>
+      )}
 
       {selected && (
         <aside className="right card" aria-live="polite">
