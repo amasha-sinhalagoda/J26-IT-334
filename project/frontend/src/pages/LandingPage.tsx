@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { landingContent as content } from "../content/en";
 import ProposedSolution from "../components/overview/ProposedSolution";
+import OverviewJourney from "../components/overview/OverviewJourney";
 
 function HistoricalTimeline() {
   const timeline = useRef<HTMLDivElement>(null);
@@ -73,11 +74,7 @@ export default function ResearchLandingPage() {
 
       <ProposedSolution />
 
-      <section className="overview-workflow" id="workflow"><div className="overview-section-label"><span>03</span><p>OPERATING MODEL</p></div><div className="overview-section-main"><p className="overview-eyebrow">DATA TO DECISION</p><h2>A traceable path from evidence to action.</h2><div className="workflow-line">{content.workflow.map((step) => <article key={step.number}><span>{step.number}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></article>)}</div></div></section>
-
-      <section className="overview-capabilities overview-section"><div className="overview-section-label"><span>04</span><p>CURRENT CAPABILITY</p></div><div className="overview-section-main"><p className="overview-eyebrow">LANDSLIDE COMPONENT</p><h2>Built to explain an individual site assessment.</h2><div className="capability-grid">{content.capabilities.map((item) => <article key={item.label}><strong>{item.value}</strong><span>{item.label}</span><p>{item.detail}</p></article>)}</div><div className="capability-callout"><div><span>AVAILABLE NOW</span><h3>Site-level landslide assessment</h3><p>Select a location and historical date to generate probability, threshold comparison and factor-level SHAP attribution.</p></div><Link className="overview-primary" to="/assess">Start assessment</Link></div></div></section>
-
-      <section className="overview-governance" id="governance"><div className="overview-section-label"><span>05</span><p>RESPONSIBLE USE</p></div><div className="overview-section-main"><p className="overview-eyebrow">RESEARCH BOUNDARIES</p><h2>Decision support, with limitations made visible.</h2><ol>{content.boundaries.map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span><p>{item}</p></li>)}</ol></div></section>
+      <OverviewJourney />
     </main>
 
     <footer className="overview-footer"><div><strong>{content.product}</strong><span>{content.fullName}</span></div><div><span>{content.institution}</span><span>Research prototype · {content.project}</span></div></footer>
