@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { Activity, CalendarDays, Crosshair, Database, MapPinned, Server, ShieldCheck } from "lucide-react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { BASEMAP_STYLE } from "../config/map";
@@ -30,6 +31,11 @@ function SitePicker({ latitude, longitude, onChange }: { latitude: number; longi
     if (!container.current) return;
     const instance = new maplibregl.Map({ container: container.current, style: BASEMAP_STYLE, center: [longitude, latitude], zoom: 10 });
     instance.addControl(new maplibregl.NavigationControl(), "bottom-right");
+    instance.on("load", () => {
+      instance.addSource("pilot-boundary", { type: "geojson", data: `${import.meta.env.BASE_URL}data/ds_population.geojson` });
+      instance.addLayer({ id: "pilot-boundary-fill", type: "fill", source: "pilot-boundary", filter: ["==", ["get", "district"], "Nuwara Eliya"], paint: { "fill-color": "#ff9b62", "fill-opacity": .07 } });
+      instance.addLayer({ id: "pilot-boundary-line", type: "line", source: "pilot-boundary", filter: ["==", ["get", "district"], "Nuwara Eliya"], paint: { "line-color": "#ff9b62", "line-width": 2.2, "line-dasharray": [2, 2] } });
+    });
     marker.current = new maplibregl.Marker({ color: "#ff8b5c" }).setLngLat([longitude, latitude]).addTo(instance);
     instance.on("click", ({ lngLat }) => onChangeRef.current(Number(lngLat.lat.toFixed(6)), Number(lngLat.lng.toFixed(6))));
     map.current = instance;
@@ -87,24 +93,26 @@ export default function LandslideAssessmentPage() {
 
   return <main className="assessment-page">
     <header className="assessment-header">
-      <Link to="/" className="assessment-brand"><span>IDMERS / COMPONENT 02</span><strong>Landslide Intelligence</strong></Link>
-      <nav><Link to="/map">Risk map</Link><a href="http://localhost:8000/docs" target="_blank" rel="noreferrer">API docs ↗</a></nav>
+      <Link to="/" className="assessment-brand"><i>ID</i><span><small>IDMERS / COMPONENT 02</small><strong>Landslide Intelligence</strong></span></Link>
+      <div className="assessment-system-status"><span><i/>Model service connected</span><b>LightGBM v2.0.0</b></div>
+      <nav><Link to="/map"><MapPinned size={14}/>Operations map</Link><a href="http://localhost:8000/docs" target="_blank" rel="noreferrer"><Server size={14}/>API documentation</a></nav>
     </header>
 
     <section className="assessment-intro">
-      <div><p className="assessment-overline">SITE-LEVEL DECISION SUPPORT</p><h1>Explain what drives<br /><em>landslide risk.</em></h1></div>
-      <p>Select a location and historical assessment date. The service derives soil, terrain, rainfall, road and drainage features, then explains the individual prediction.</p>
+      <div><p className="assessment-overline">SITE-LEVEL DECISION SUPPORT / NUWARA ELIYA PILOT</p><h1>Understand the evidence<br />behind <em>landslide risk.</em></h1></div>
+      <div className="assessment-intro-side"><p>Select a location and historical assessment date. The service derives soil, terrain, rainfall, road and drainage features, then explains the individual prediction.</p><div><span><Database size={15}/><b>28</b><small>Model features</small></span><span><Activity size={15}/><b>SHAP</b><small>Local explanation</small></span><span><ShieldCheck size={15}/><b>Traceable</b><small>Stored assessment</small></span></div></div>
     </section>
 
     <div className="assessment-workspace">
       <section className="assessment-input-panel">
-        <div className="assessment-section-title"><span>01</span><div><h2>Choose a site</h2><p>Click the map or enter coordinates.</p></div></div>
+        <div className="assessment-section-title"><span>01</span><div><h2>Define the assessment</h2><p>Select a site within Nuwara Eliya District and choose a historical date.</p></div></div>
+        <div className="assessment-pilot-note"><MapPinned size={15}/><span><b>Pilot study boundary</b><small>Nuwara Eliya District only</small></span></div>
         <SitePicker latitude={latitude} longitude={longitude} onChange={(lat, lng) => { setLatitude(lat); setLongitude(lng); }} />
         <form onSubmit={assess} className="assessment-form">
-          <div className="coordinate-fields"><label>Latitude<input required type="number" min="5" max="10" step="0.000001" value={latitude} onChange={(e) => setLatitude(Number(e.target.value))} /></label><label>Longitude<input required type="number" min="79" max="82" step="0.000001" value={longitude} onChange={(e) => setLongitude(Number(e.target.value))} /></label></div>
-          <label>Assessment date<input required type="date" min={MIN_DATE} max={MAX_DATE} value={date} onChange={(e) => setDate(e.target.value)} /></label>
-          <small>Available feature history: {MIN_DATE} to {MAX_DATE}</small>
-          <button type="submit" disabled={loading}>{loading ? "Building assessment…" : "Run landslide assessment"}<span>→</span></button>
+          <div className="coordinate-fields"><label><span><Crosshair size={13}/>Latitude</span><input required type="number" min="5" max="10" step="0.000001" value={latitude} onChange={(e) => setLatitude(Number(e.target.value))} /></label><label><span><Crosshair size={13}/>Longitude</span><input required type="number" min="79" max="82" step="0.000001" value={longitude} onChange={(e) => setLongitude(Number(e.target.value))} /></label></div>
+          <label><span><CalendarDays size={13}/>Assessment date</span><input required type="date" min={MIN_DATE} max={MAX_DATE} value={date} onChange={(e) => setDate(e.target.value)} /></label>
+          <small>Historical feature availability: {MIN_DATE} — {MAX_DATE}</small>
+          <button type="submit" disabled={loading}><span>{loading ? "Building assessment…" : "Run model assessment"}</span><Activity size={16}/></button>
         </form>
         {error && <div className="assessment-error" role="alert"><strong>Assessment unavailable</strong><span>{error}</span></div>}
       </section>
