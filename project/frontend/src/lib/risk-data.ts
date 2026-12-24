@@ -1,5 +1,5 @@
-import { TIERS, type Tier } from "./tokens";
-import type { FloodPriorityCollection, FloodPriorityFeature, Hazard, RiskCollection, RiskFeature, RiskProps } from "./types";
+import { TIERS, type Tier } from "../config/map";
+import type { FloodPriorityCollection, FloodPriorityFeature, Hazard, RiskCollection, RiskFeature, RiskProps } from "../types/risk";
 
 const isHazard = (value: unknown): value is Hazard => value === "flood" || value === "landslide";
 const isTier = (value: unknown): value is Tier => typeof value === "string" && TIERS.includes(value as Tier);

@@ -29,7 +29,6 @@ pyarrow>=22,<24
 # Model loading and inference
 scikit-learn>=1.9,<2.0
 joblib>=1.5,<2.0
-xgboost>=3.4,<4.0
 lightgbm>=4.7,<5.0
 shap>=0.50,<1.0
 

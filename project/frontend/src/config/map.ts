@@ -1,4 +1,4 @@
-// Design tokens. After the Figma design is confirmed, change values HERE (and in styles.css variables) only.
+// Shared map configuration and risk-tier design tokens.
 export const TIERS = ["Very Low", "Low", "Moderate", "High", "Very High"] as const;
 export type Tier = (typeof TIERS)[number];
 

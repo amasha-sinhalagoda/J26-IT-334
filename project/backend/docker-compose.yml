@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: idmers
+      POSTGRES_USER: idmers
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    ports:
+      - "5432:5432"
+    volumes:
+      - idmers_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U idmers -d idmers"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - idmers_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      IDMERS_ENVIRONMENT: development
+      IDMERS_DATABASE_URL: postgresql+psycopg://idmers:${POSTGRES_PASSWORD:-change-me}@db:5432/idmers
+      IDMERS_REDIS_URL: redis://redis:6379/0
+      IDMERS_MODEL_PATH: /models/landslide/2.0.0/model_bundle.joblib
+      IDMERS_FEATURE_DATA_PATH: /feature-data
+      IDMERS_CORS_ORIGINS: '["http://localhost:5173"]'
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../../model/cp_landslide/artifacts/final_model:/models/landslide:ro
+      - ../../model/cp_landslide/data:/feature-data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  idmers_postgres_data:
+  idmers_redis_data:
